@@ -67,26 +67,35 @@ public sealed class NamedPipeTransport(string pipeName = NamedPipeTransport.Defa
     /// <summary>
     /// Synchronously requests core.shutdown so app exit waits for TUN, system proxy,
     /// and DNS cache cleanup even when connected to a reused daemon process.
+    /// Uses asynchronous pipe I/O with CancellationToken instead of PipeStream.ReadTimeout,
+    /// which throws InvalidOperationException on Windows named pipes.
     /// </summary>
     public static void SendShutdownSync(string pipeName = DefaultPipeName, int timeoutMs = 4000)
     {
+        var effectiveTimeout = Math.Max(100, timeoutMs);
+        var normalized = NormalizePipeName(pipeName);
+        var req = new RpcRequest<EmptyParams>("shutdown", ProtocolV1.Version, "core.shutdown", null);
+        var payload = JsonSerializer.Serialize(req, JsonOpts) + "\n";
+        var bytes = Encoding.UTF8.GetBytes(payload);
+
         try
         {
-            var normalized = NormalizePipeName(pipeName);
-            using var client = new NamedPipeClientStream(".", normalized, PipeDirection.InOut, PipeOptions.None);
-            client.Connect(Math.Min(timeoutMs, 1500));
-            client.ReadTimeout = timeoutMs;
-            var req = new RpcRequest<EmptyParams>("shutdown", ProtocolV1.Version, "core.shutdown", null);
-            var payload = JsonSerializer.Serialize(req, JsonOpts) + "\n";
-            var bytes = Encoding.UTF8.GetBytes(payload);
-            client.Write(bytes, 0, bytes.Length);
-            client.Flush();
-            using var reader = new StreamReader(client, Encoding.UTF8, leaveOpen: true);
-            _ = reader.ReadLine();
+            var task = Task.Run(async () =>
+            {
+                using var cts = new CancellationTokenSource(effectiveTimeout);
+                var token = cts.Token;
+                await using var client = new NamedPipeClientStream(".", normalized, PipeDirection.InOut, PipeOptions.Asynchronous);
+                await client.ConnectAsync(Math.Min(effectiveTimeout, 1500), token).ConfigureAwait(false);
+                await client.WriteAsync(bytes, token).ConfigureAwait(false);
+                await client.FlushAsync(token).ConfigureAwait(false);
+                using var reader = new StreamReader(client, Encoding.UTF8, leaveOpen: true);
+                _ = await reader.ReadLineAsync(token).ConfigureAwait(false);
+            });
+            _ = task.Wait(effectiveTimeout + 250);
         }
         catch
         {
-            // Ignore when daemon is already stopped or unreachable.
+            // Ignore when daemon is already stopped, unreachable, or timed out.
         }
     }
 }

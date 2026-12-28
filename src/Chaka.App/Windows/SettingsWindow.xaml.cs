@@ -12,6 +12,8 @@ public sealed partial class SettingsWindow : Window
     private readonly Action _onOpenAddTailnet;
     private readonly Action _onOpenSignIn;
     private bool _suppressToggles;
+    private bool _isDialogOpen;
+    private bool _isClosed;
 
     public SettingsWindow(AppStore store, Action onOpenAddTailnet, Action onOpenSignIn)
     {
@@ -24,7 +26,11 @@ public sealed partial class SettingsWindow : Window
         SetTitleBar(TitleBarGrid);
 
         _store.StateChanged += RefreshUI;
-        Closed += (_, _) => _store.StateChanged -= RefreshUI;
+        Closed += (_, _) =>
+        {
+            _isClosed = true;
+            _store.StateChanged -= RefreshUI;
+        };
         RefreshUI();
     }
 
@@ -362,17 +368,26 @@ public sealed partial class SettingsWindow : Window
 
     private async Task<bool> ConfirmAsync(string title, string body, string primary, string cancel)
     {
-        var dlg = new ContentDialog
+        if (_isDialogOpen || _isClosed) return false;
+        _isDialogOpen = true;
+        try
         {
-            Title = title,
-            Content = body,
-            PrimaryButtonText = primary,
-            CloseButtonText = cancel,
-            DefaultButton = ContentDialogButton.Close,
-            XamlRoot = Content.XamlRoot,
-            RequestedTheme = ElementTheme.Dark,
-        };
-        return await dlg.ShowAsync() == ContentDialogResult.Primary;
+            var dlg = new ContentDialog
+            {
+                Title = title,
+                Content = body,
+                PrimaryButtonText = primary,
+                CloseButtonText = cancel,
+                DefaultButton = ContentDialogButton.Close,
+                XamlRoot = Content.XamlRoot,
+                RequestedTheme = ElementTheme.Dark,
+            };
+            return await dlg.ShowAsync() == ContentDialogResult.Primary;
+        }
+        finally
+        {
+            _isDialogOpen = false;
+        }
     }
 
     private void TabGeneral_Click(object sender, RoutedEventArgs e) { _store.SelectedSettingsTab = SettingsTabId.General; RefreshUI(); }
@@ -451,7 +466,7 @@ public sealed partial class SettingsWindow : Window
         }
     }
 
-    private void CopyInfoBtn_Click(object sender, RoutedEventArgs e)
+    private async void CopyInfoBtn_Click(object sender, RoutedEventArgs e)
     {
         var lines = new List<string>
         {
@@ -467,5 +482,8 @@ public sealed partial class SettingsWindow : Window
         }
         WindowsPlatform.CopyToClipboard(string.Join(Environment.NewLine, lines));
         CopyInfoBtn.Content = _store.L10n.Text(L10nKey.Copied);
+        await Task.Delay(1800);
+        if (!_isClosed)
+            CopyInfoBtn.Content = _store.L10n.Text(L10nKey.CopyInfo);
     }
 }

@@ -1,20 +1,26 @@
 using System.Runtime.InteropServices;
 using Chaka.CoreClient;
+using Microsoft.UI.Dispatching;
 
 namespace Chaka.App.Services;
 
 /// <summary>
 /// Pure Win32 Shell_NotifyIconW system tray manager with 3-state Chakana .ico switching,
-/// left-click toggle main window, and native context menu (zero WinForms dependency).
+/// TaskbarCreated recovery, left-click main window activation, and native context menu
+/// (zero WinForms dependency).
 /// </summary>
 public sealed class TrayIconManager : IDisposable
 {
+    private const uint WM_NULL = 0x0000;
     private const uint WM_USER = 0x0400;
     private const uint WM_TRAYICON = WM_USER + 42;
     private const uint WM_LBUTTONUP = 0x0202;
     private const uint WM_RBUTTONUP = 0x0205;
     private const uint WM_CONTEXTMENU = 0x007B;
     private const uint WM_DESTROY = 0x0002;
+
+    private const int SM_CXSMICON = 49;
+    private const int SM_CYSMICON = 50;
 
     private const uint NIM_ADD = 0x00000000;
     private const uint NIM_MODIFY = 0x00000001;
@@ -47,23 +53,33 @@ public sealed class TrayIconManager : IDisposable
     private readonly Action _onOpenMain;
     private readonly Action _onOpenSettings;
     private readonly Action _onQuit;
+    private readonly DispatcherQueue? _dispatcher;
     private readonly WndProcDelegate _wndProc;
+    private readonly uint _wmTaskbarCreated;
 
     private IntPtr _hwnd;
     private IntPtr _iconOff;
     private IntPtr _iconProxy;
     private IntPtr _iconTailnet;
     private string _currentState = ProtocolV1.TrayOff;
+    private string _currentTooltip = "Chaka";
     private bool _added;
     private bool _disposed;
 
-    public TrayIconManager(AppStore store, Action onOpenMain, Action onOpenSettings, Action onQuit)
+    public TrayIconManager(
+        AppStore store,
+        Action onOpenMain,
+        Action onOpenSettings,
+        Action onQuit,
+        DispatcherQueue? dispatcher = null)
     {
         _store = store;
         _onOpenMain = onOpenMain;
         _onOpenSettings = onOpenSettings;
         _onQuit = onQuit;
+        _dispatcher = dispatcher ?? DispatcherQueue.GetForCurrentThread();
         _wndProc = WndProc;
+        _wmTaskbarCreated = RegisterWindowMessageW("TaskbarCreated");
 
         LoadIcons();
         CreateHiddenWindow();
@@ -74,7 +90,16 @@ public sealed class TrayIconManager : IDisposable
     {
         if (_disposed || _hwnd == IntPtr.Zero) return;
         _currentState = trayState;
+        _currentTooltip = tooltip;
         AddOrUpdateIcon(trayState, tooltip);
+    }
+
+    private void Dispatch(Action action)
+    {
+        if (_dispatcher is not null)
+            _dispatcher.TryEnqueue(() => action());
+        else
+            action();
     }
 
     private void LoadIcons()
@@ -90,6 +115,13 @@ public sealed class TrayIconManager : IDisposable
     private static IntPtr LoadIco(string path)
     {
         if (!File.Exists(path)) return IntPtr.Zero;
+        int cx = GetSystemMetrics(SM_CXSMICON);
+        int cy = GetSystemMetrics(SM_CYSMICON);
+        if (cx > 0 && cy > 0)
+        {
+            var sized = LoadImageW(IntPtr.Zero, path, IMAGE_ICON, cx, cy, LR_LOADFROMFILE);
+            if (sized != IntPtr.Zero) return sized;
+        }
         return LoadImageW(IntPtr.Zero, path, IMAGE_ICON, 0, 0, LR_LOADFROMFILE | LR_DEFAULTSIZE);
     }
 
@@ -132,12 +164,18 @@ public sealed class TrayIconManager : IDisposable
 
     private IntPtr WndProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam)
     {
+        if (_wmTaskbarCreated != 0 && msg == _wmTaskbarCreated && !_disposed)
+        {
+            _added = false;
+            AddOrUpdateIcon(_currentState, _currentTooltip);
+            return IntPtr.Zero;
+        }
         if (msg == WM_TRAYICON)
         {
             uint ev = (uint)(lParam.ToInt64() & 0xFFFF);
             if (ev == WM_LBUTTONUP)
             {
-                _onOpenMain();
+                Dispatch(_onOpenMain);
                 return IntPtr.Zero;
             }
             if (ev is WM_RBUTTONUP or WM_CONTEXTMENU)
@@ -179,15 +217,17 @@ public sealed class TrayIconManager : IDisposable
             GetCursorPos(out var pt);
             SetForegroundWindow(_hwnd);
             uint cmd = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_BOTTOMALIGN, pt.X, pt.Y, _hwnd, IntPtr.Zero);
+            // KB135788: ensure popup menu dismisses cleanly on subsequent clicks.
+            PostMessageW(_hwnd, WM_NULL, IntPtr.Zero, IntPtr.Zero);
             switch (cmd)
             {
-                case CMD_OPEN: _onOpenMain(); break;
-                case CMD_TOGGLE: _ = _store.ToggleConnectionAsync(); break;
-                case CMD_SMART: _ = _store.SetModeAsync(ProtocolV1.ModeRule); break;
-                case CMD_GLOBAL: _ = _store.SetModeAsync(ProtocolV1.ModeGlobal); break;
-                case CMD_REFRESH: _ = _store.RefreshAccountAsync(); break;
-                case CMD_SETTINGS: _onOpenSettings(); break;
-                case CMD_QUIT: _onQuit(); break;
+                case CMD_OPEN: Dispatch(_onOpenMain); break;
+                case CMD_TOGGLE: Dispatch(() => _ = _store.ToggleConnectionAsync()); break;
+                case CMD_SMART: Dispatch(() => _ = _store.SetModeAsync(ProtocolV1.ModeRule)); break;
+                case CMD_GLOBAL: Dispatch(() => _ = _store.SetModeAsync(ProtocolV1.ModeGlobal)); break;
+                case CMD_REFRESH: Dispatch(() => _ = _store.RefreshAccountAsync()); break;
+                case CMD_SETTINGS: Dispatch(_onOpenSettings); break;
+                case CMD_QUIT: Dispatch(_onQuit); break;
             }
         }
         finally
@@ -290,6 +330,15 @@ public sealed class TrayIconManager : IDisposable
 
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool PostMessageW(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint RegisterWindowMessageW(string lpString);
+
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int nIndex);
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr GetModuleHandleW(string? moduleName);

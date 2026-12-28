@@ -17,6 +17,7 @@ public sealed partial class AnnouncementWindow : Window
     private readonly AnnouncementInfo _announcement;
     private readonly Uri? _targetUri;
     private bool _initialized;
+    private bool _isClosed;
 
     public AnnouncementWindow(AppStore store, AnnouncementInfo announcement)
     {
@@ -31,7 +32,7 @@ public sealed partial class AnnouncementWindow : Window
             announcement.ResolvedHeight,
             canResize: false,
             canMaximize: false);
-        SetTitleBar(TitleBarGrid);
+        SetTitleBar(TitleBarDragRegion);
 
         var l10n = _store.L10n;
         var title = !string.IsNullOrWhiteSpace(announcement.Title)
@@ -49,7 +50,11 @@ public sealed partial class AnnouncementWindow : Window
         // Zero white flash: match Obsidian Indigo canvas background before WebView2 paints.
         NoticeWebView.DefaultBackgroundColor = Theme.ChakaColors.Canvas;
 
-        Closed += (_, _) => _store.DismissAnnouncement(_announcement);
+        Closed += (_, _) =>
+        {
+            _isClosed = true;
+            _store.DismissAnnouncement(_announcement);
+        };
         _ = InitWebViewAsync();
     }
 
@@ -67,7 +72,9 @@ public sealed partial class AnnouncementWindow : Window
                 browserExecutableFolder: null,
                 userDataFolder: userDataDir,
                 options: null);
+            if (_isClosed) return;
             await NoticeWebView.EnsureCoreWebView2Async(env);
+            if (_isClosed) return;
             var core = NoticeWebView.CoreWebView2;
 
             core.Settings.AreDevToolsEnabled = false;
@@ -107,6 +114,7 @@ public sealed partial class AnnouncementWindow : Window
                 })();
                 """;
             await core.AddScriptToExecuteOnDocumentCreatedAsync(bridgeJs);
+            if (_isClosed) return;
 
             core.WebMessageReceived += (_, e) =>
             {
@@ -191,14 +199,25 @@ public sealed partial class AnnouncementWindow : Window
                     if (!keep.Contains(item.Name))
                         e.MenuItems.RemoveAt(i);
                 }
+                // Collapse duplicate separators and remove leading/trailing separators.
+                for (int i = e.MenuItems.Count - 1; i >= 0; i--)
+                {
+                    if (e.MenuItems[i].Kind != CoreWebView2ContextMenuItemKind.Separator) continue;
+                    bool isTrailing = i == e.MenuItems.Count - 1;
+                    bool isLeading = i == 0;
+                    bool isDuplicate = i > 0 && e.MenuItems[i - 1].Kind == CoreWebView2ContextMenuItemKind.Separator;
+                    if (isLeading || isTrailing || isDuplicate)
+                        e.MenuItems.RemoveAt(i);
+                }
             };
 
+            if (_isClosed) return;
             _initialized = true;
             core.Navigate(_targetUri.ToString());
         }
         catch (Exception ex)
         {
-            ShowError(ex.Message);
+            if (!_isClosed) ShowError(ex.Message);
         }
     }
 

@@ -137,29 +137,16 @@ public sealed class DaemonManager
         var binary = FindDaemonBinary()
             ?? throw new RpcException("daemon_missing", "Cannot find chaka-daemon.exe to install TUN kernel helper.");
 
-        var binPathEsc = binary.Replace("'", "''");
-        var dataDirEsc = KernelDataDir.Replace("'", "''");
-        var dstBinEsc = KernelBinaryPath.Replace("'", "''");
-        var pipeEsc = NamedPipeTransport.KernelPipePath.Replace("'", "''");
+        var logPath = Path.Combine(Path.GetTempPath(), $"chaka-helper-{Guid.NewGuid():N}.log");
+        var script = PowerShellScriptBuilder.BuildInstallKernelServiceScript(
+            KernelServiceName,
+            binary,
+            KernelBinaryPath,
+            KernelDataDir,
+            NamedPipeTransport.KernelPipePath,
+            logPath);
 
-        var script = $$"""
-            $ErrorActionPreference = 'Stop'
-            $svc = '{{KernelServiceName}}'
-            $dataDir = '{{dataDirEsc}}'
-            $dst = '{{dstBinEsc}}'
-            sc.exe stop $svc | Out-Null
-            Start-Sleep -Milliseconds 400
-            sc.exe delete $svc | Out-Null
-            Start-Sleep -Milliseconds 300
-            New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
-            Copy-Item -Force -Path '{{binPathEsc}}' -Destination $dst
-            $binArg = "`"$dst`" --kernel-helper --socket `"{{pipeEsc}}`" --data-dir `"$dataDir`""
-            sc.exe create $svc binPath= $binArg start= auto DisplayName= "Chaka TUN Kernel Helper" | Out-Null
-            sc.exe failure $svc reset= 86400 actions= restart/3000/restart/5000/restart/10000 | Out-Null
-            sc.exe start $svc | Out-Null
-            """;
-
-        await RunElevatedPowerShellAsync(script, ct).ConfigureAwait(false);
+        await RunElevatedPowerShellAsync(script, logPath, ct).ConfigureAwait(false);
 
         for (int i = 0; i < 40; i++)
         {
@@ -179,21 +166,18 @@ public sealed class DaemonManager
 
     public async Task UninstallPrivilegedServiceAsync(CancellationToken ct = default)
     {
-        var dstBinEsc = KernelBinaryPath.Replace("'", "''");
-        var script = $$"""
-            sc.exe stop {{KernelServiceName}} | Out-Null
-            Start-Sleep -Milliseconds 400
-            sc.exe delete {{KernelServiceName}} | Out-Null
-            Start-Sleep -Milliseconds 300
-            Remove-Item -Force -ErrorAction SilentlyContinue -Path '{{dstBinEsc}}'
-            """;
-        await RunElevatedPowerShellAsync(script, ct).ConfigureAwait(false);
+        var logPath = Path.Combine(Path.GetTempPath(), $"chaka-helper-{Guid.NewGuid():N}.log");
+        var script = PowerShellScriptBuilder.BuildUninstallKernelServiceScript(
+            KernelServiceName,
+            KernelBinaryPath,
+            logPath);
+        await RunElevatedPowerShellAsync(script, logPath, ct).ConfigureAwait(false);
     }
 
-    private static async Task RunElevatedPowerShellAsync(string script, CancellationToken ct)
+    private static async Task RunElevatedPowerShellAsync(string script, string logPath, CancellationToken ct)
     {
         var tmp = Path.Combine(Path.GetTempPath(), $"chaka-helper-{Guid.NewGuid():N}.ps1");
-        await File.WriteAllTextAsync(tmp, script, ct).ConfigureAwait(false);
+        PowerShellScriptBuilder.WriteScriptUtf8Bom(tmp, script);
         try
         {
             var psi = new ProcessStartInfo
@@ -208,7 +192,12 @@ public sealed class DaemonManager
                 ?? throw new RpcException("auth_failed", "Failed to start elevated helper script.");
             await proc.WaitForExitAsync(ct).ConfigureAwait(false);
             if (proc.ExitCode != 0)
-                throw new RpcException("auth_failed", $"Helper installation failed (exit code {proc.ExitCode}).");
+            {
+                var detail = ReadLogTail(logPath);
+                throw new RpcException("auth_failed", string.IsNullOrEmpty(detail)
+                    ? $"Helper installation failed (exit code {proc.ExitCode})."
+                    : detail);
+            }
         }
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
@@ -217,6 +206,7 @@ public sealed class DaemonManager
         finally
         {
             try { File.Delete(tmp); } catch { }
+            try { File.Delete(logPath); } catch { }
         }
     }
 

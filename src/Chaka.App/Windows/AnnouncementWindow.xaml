@@ -17,7 +17,9 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock x:Name="HeaderTitle" Grid.Column="0" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <Grid x:Name="TitleBarDragRegion" Grid.Column="0" Background="Transparent">
+                <TextBlock x:Name="HeaderTitle" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </Grid>
             <Button x:Name="ReloadBtn" Grid.Column="1" Style="{StaticResource ChakaIconButton}" Margin="0,0,4,0" Click="ReloadBtn_Click">
                 <FontIcon Glyph="&#xE72C;" FontSize="11" />
             </Button>

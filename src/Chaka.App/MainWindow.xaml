@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Chaka.App.Controls"
     Title="Chaka">
-    <Grid Background="{StaticResource ChakaCanvasBrush}">
+    <Grid x:Name="RootGrid" Background="{StaticResource ChakaCanvasBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="38" />
             <RowDefinition Height="*" />
@@ -18,10 +18,12 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
-                <controls:ChakanaEmblem x:Name="TopEmblem" Width="16" Height="16" />
-                <TextBlock Text="Chaka" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" VerticalAlignment="Center" />
-            </StackPanel>
+            <Grid x:Name="TitleBarDragRegion" Grid.Column="0" Background="Transparent">
+                <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                    <controls:ChakanaEmblem x:Name="TopEmblem" Width="16" Height="16" />
+                    <TextBlock Text="Chaka" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" VerticalAlignment="Center" />
+                </StackPanel>
+            </Grid>
 
             <!-- Language Menu -->
             <Button x:Name="LangBtn"

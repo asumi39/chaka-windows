@@ -196,6 +196,26 @@ public static class WindowsPlatform
         return appWindow;
     }
 
+    public static void BringWindowToFront(Microsoft.UI.Xaml.Window window, AppWindow? appWindow = null)
+    {
+        var hwnd = WindowNative.GetWindowHandle(window);
+        var resolved = appWindow ?? AppWindow.GetFromWindowId(Win32Interop.GetWindowIdFromWindow(hwnd));
+        resolved.Show();
+        if (resolved.Presenter is OverlappedPresenter presenter && presenter.State == OverlappedPresenterState.Minimized)
+            presenter.Restore();
+        _ = SetForegroundWindow(hwnd);
+        window.Activate();
+    }
+
+    public static bool IsWindowVisibleAndActive(AppWindow appWindow, IntPtr hwnd) =>
+        appWindow.IsVisible && GetForegroundWindow() == hwnd;
+
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
 }

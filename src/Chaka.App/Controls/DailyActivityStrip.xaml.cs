@@ -11,6 +11,7 @@ public sealed partial class DailyActivityStrip : UserControl
 {
     private const int SlotCount = 14;
     private readonly DailyTrafficPoint?[] _slots = new DailyTrafficPoint?[SlotCount];
+    private readonly Border[] _slotBars = new Border[SlotCount];
     private L10n _l10n = L10n.For(ResolvedLocale.En);
     private string? _expiry;
     private long _peak;
@@ -21,7 +22,39 @@ public sealed partial class DailyActivityStrip : UserControl
     {
         InitializeComponent();
         for (int i = 0; i < SlotCount; i++)
+        {
+            int idx = i;
             BarsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            var rect = new Border
+            {
+                Height = 1,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                CornerRadius = new CornerRadius(0),
+                Background = ChakaColors.Brush(ChakaColors.BarEmpty),
+            };
+            _slotBars[i] = rect;
+
+            var hit = new Grid { Background = ChakaColors.Brush(Color.FromArgb(0, 0, 0, 0)) };
+            hit.Children.Add(rect);
+            hit.PointerEntered += (_, _) =>
+            {
+                if (_hoveredIndex == idx) return;
+                _hoveredIndex = idx;
+                UpdateBarsInPlace();
+                RenderCaption();
+            };
+            hit.PointerExited += (_, _) =>
+            {
+                if (_hoveredIndex != idx) return;
+                _hoveredIndex = null;
+                UpdateBarsInPlace();
+                RenderCaption();
+            };
+
+            Grid.SetColumn(hit, i);
+            BarsGrid.Children.Add(hit);
+        }
     }
 
     public void Update(L10n l10n, IReadOnlyList<DailyTrafficPoint>? points, string? expiry, bool isOverQuota)
@@ -48,39 +81,27 @@ public sealed partial class DailyActivityStrip : UserControl
         foreach (var p in _slots)
             if (p is not null && p.TotalBytes > _peak) _peak = p.TotalBytes;
 
-        RenderBars();
+        UpdateBarsInPlace();
         RenderCaption();
     }
 
-    private void RenderBars()
+    private void UpdateBarsInPlace()
     {
-        BarsGrid.Children.Clear();
         for (int i = 0; i < SlotCount; i++)
         {
-            int idx = i;
             long bytes = Math.Max(0, _slots[i]?.TotalBytes ?? 0);
             double ratio = _peak > 0 ? (double)bytes / _peak : 0;
             double barHeight = bytes > 0 ? Math.Max(2, 11 * ratio) : 1;
-            bool hovered = _hoveredIndex == idx;
+            bool hovered = _hoveredIndex == i;
 
             Color fill = bytes > 0
                 ? (hovered ? _tint : Color.FromArgb(0xB8, _tint.R, _tint.G, _tint.B))
                 : (hovered ? ChakaColors.BarEmptyHover : ChakaColors.BarEmpty);
 
-            var rect = new Border
-            {
-                Height = barHeight,
-                VerticalAlignment = VerticalAlignment.Bottom,
-                CornerRadius = bytes > 0 ? new CornerRadius(1.5, 1.5, 0, 0) : new CornerRadius(0),
-                Background = ChakaColors.Brush(fill),
-            };
-            var hit = new Grid { Background = ChakaColors.Brush(Color.FromArgb(0, 0, 0, 0)) };
-            hit.Children.Add(rect);
-            hit.PointerEntered += (_, _) => { _hoveredIndex = idx; RenderBars(); RenderCaption(); };
-            hit.PointerExited += (_, _) => { if (_hoveredIndex == idx) { _hoveredIndex = null; RenderBars(); RenderCaption(); } };
-
-            Grid.SetColumn(hit, i);
-            BarsGrid.Children.Add(hit);
+            var rect = _slotBars[i];
+            rect.Height = barHeight;
+            rect.CornerRadius = bytes > 0 ? new CornerRadius(1.5, 1.5, 0, 0) : new CornerRadius(0);
+            rect.Background = ChakaColors.Brush(fill);
         }
     }
 

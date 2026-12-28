@@ -12,6 +12,7 @@ public sealed partial class AddTailnetWindow : Window
     private string? _pendingAuthUrl;
     private string? _localError;
     private bool _didComplete;
+    private bool _isClosed;
 
     public AddTailnetWindow(AppStore store)
     {
@@ -23,6 +24,7 @@ public sealed partial class AddTailnetWindow : Window
         _store.StateChanged += OnStateChanged;
         Closed += (_, _) =>
         {
+            _isClosed = true;
             _store.StateChanged -= OnStateChanged;
             if (!string.IsNullOrEmpty(_pendingProfileId) && !_didComplete)
                 _ = _store.CancelTailnetLoginAsync(_pendingProfileId);
@@ -96,11 +98,14 @@ public sealed partial class AddTailnetWindow : Window
 
     private void OpenBrowserBtn_Click(object sender, RoutedEventArgs e) => WindowsPlatform.OpenExternalHttps(_pendingAuthUrl);
 
-    private void CopyLinkBtn_Click(object sender, RoutedEventArgs e)
+    private async void CopyLinkBtn_Click(object sender, RoutedEventArgs e)
     {
         if (string.IsNullOrEmpty(_pendingAuthUrl)) return;
         WindowsPlatform.CopyToClipboard(_pendingAuthUrl);
         CopyLinkBtn.Content = _store.L10n.Text(L10nKey.Copied);
+        await Task.Delay(1800);
+        if (!_isClosed)
+            CopyLinkBtn.Content = _store.L10n.Text(L10nKey.CopyLink);
     }
 
     private async void SubmitBtn_Click(object sender, RoutedEventArgs e)

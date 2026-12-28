@@ -30,7 +30,8 @@ public sealed partial class MainWindow : Window
 
         InitializeComponent();
         _appWindow = WindowsPlatform.ConfigureObsidianWindow(this, 396, 640, canResize: true, canMaximize: false);
-        SetTitleBar(TitleBarGrid);
+        SetTitleBar(TitleBarDragRegion);
+        RegisterKeyboardAccelerators();
 
         _appWindow.Closing += (_, e) =>
         {
@@ -45,6 +46,36 @@ public sealed partial class MainWindow : Window
         Closed += (_, _) => _store.StateChanged -= Render;
         QuotaBarContainer.SizeChanged += (_, _) => UpdateQuotaBarWidth();
         Render();
+    }
+
+    public void ShowAndFocus() => WindowsPlatform.BringWindowToFront(this, _appWindow);
+
+    private void RegisterKeyboardAccelerators()
+    {
+        AddAccelerator(VirtualKey.Number1, () =>
+        {
+            if (_store.IsBound && !_store.IsBusy) _ = _store.SetModeAsync(ProtocolV1.ModeRule);
+        });
+        AddAccelerator(VirtualKey.Number2, () =>
+        {
+            if (_store.IsBound && !_store.IsBusy) _ = _store.SetModeAsync(ProtocolV1.ModeGlobal);
+        });
+        AddAccelerator(VirtualKey.R, () =>
+        {
+            if (_store.IsBound && !_store.IsBusy) _ = _store.RefreshAccountAsync();
+        });
+        AddAccelerator((VirtualKey)188, () => _onOpenSettings(null)); // Ctrl+,
+    }
+
+    private void AddAccelerator(VirtualKey key, Action handler)
+    {
+        var accel = new KeyboardAccelerator { Key = key, Modifiers = VirtualKeyModifiers.Control };
+        accel.Invoked += (_, e) =>
+        {
+            e.Handled = true;
+            handler();
+        };
+        RootGrid.KeyboardAccelerators.Add(accel);
     }
 
     private void Render()
@@ -370,11 +401,11 @@ public sealed partial class MainWindow : Window
 
     private Button MakeNodeRow(L10n l10n, NodeItem node, string? tagLabel, int? delayMs, bool selected)
     {
-        var grid = new Grid { ColumnSpacing = 8 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
+        var inner = new Grid { ColumnSpacing = 8 };
+        inner.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
+        inner.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        inner.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        inner.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
 
         var flagText = new TextBlock
         {
@@ -384,7 +415,7 @@ public sealed partial class MainWindow : Window
             VerticalAlignment = VerticalAlignment.Center,
         };
         Grid.SetColumn(flagText, 0);
-        grid.Children.Add(flagText);
+        inner.Children.Add(flagText);
 
         var titleStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, VerticalAlignment = VerticalAlignment.Center };
         titleStack.Children.Add(new TextBlock
@@ -418,7 +449,7 @@ public sealed partial class MainWindow : Window
             });
         }
         Grid.SetColumn(titleStack, 1);
-        grid.Children.Add(titleStack);
+        inner.Children.Add(titleStack);
 
         if (delayMs is int d)
         {
@@ -430,7 +461,7 @@ public sealed partial class MainWindow : Window
                 VerticalAlignment = VerticalAlignment.Center,
             };
             Grid.SetColumn(delayText, 2);
-            grid.Children.Add(delayText);
+            inner.Children.Add(delayText);
         }
 
         if (selected)
@@ -444,20 +475,37 @@ public sealed partial class MainWindow : Window
                 VerticalAlignment = VerticalAlignment.Center,
             };
             Grid.SetColumn(check, 3);
-            grid.Children.Add(check);
+            inner.Children.Add(check);
         }
+
+        // Wrap row with a 2.5px leading cobalt bar when selected (DESIGN-SYSTEM.md §4).
+        var wrapper = new Grid();
+        if (selected)
+        {
+            wrapper.Children.Add(new Border
+            {
+                Width = 2.5,
+                Height = 16,
+                CornerRadius = new CornerRadius(1.25),
+                Background = ChakaColors.Brush(ChakaColors.Cobalt),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+        }
+        inner.Margin = new Thickness(8, 0, 8, 0);
+        wrapper.Children.Add(inner);
 
         var rowBtn = new Button
         {
-            Content = grid,
+            Content = wrapper,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             Height = 30,
             Margin = new Thickness(8, 0, 8, 0),
-            Padding = new Thickness(8, 0, 8, 0),
+            Padding = new Thickness(0),
             CornerRadius = new CornerRadius(7),
             BorderThickness = new Thickness(0),
-            Background = ChakaColors.Brush(selected ? ChakaColors.SurfaceHover : global::Windows.UI.Color.FromArgb(0, 0, 0, 0)),
+            Background = ChakaColors.Brush(selected ? ChakaColors.CobaltSoft : global::Windows.UI.Color.FromArgb(0, 0, 0, 0)),
             IsEnabled = !_store.IsBusy,
         };
         rowBtn.Click += (_, _) => _ = _store.SelectNodeAsync(node.Name);

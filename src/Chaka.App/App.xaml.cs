@@ -23,6 +23,7 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        UnhandledException += (_, e) => LogAppError("UnhandledException", e.Exception);
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
@@ -47,7 +48,7 @@ public partial class App : Application
         _store.AnnouncementReady += OnAnnouncementReady;
         _store.RequestQuit += QuitApplication;
 
-        _tray = new TrayIconManager(_store, ShowMainWindow, () => OpenSettings(null), QuitApplication);
+        _tray = new TrayIconManager(_store, ShowMainWindow, () => OpenSettings(null), QuitApplication, Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread());
         StartSingleInstancePipeListener();
 
         _mainWindow = new MainWindow(
@@ -57,9 +58,15 @@ public partial class App : Application
             onAllowClose: () => _isQuitting || !_store.SilentLaunch);
 
         if (!_awaitingInitialSilent)
-            _mainWindow.Activate();
+            _mainWindow.ShowAndFocus();
 
-        _ = Task.Run(async () =>
+        _ = InitializeStoreAndArgsAsync(cmdArgs);
+    }
+
+    private async Task InitializeStoreAndArgsAsync(string[] cmdArgs)
+    {
+        if (_store is null) return;
+        try
         {
             await _store.StartAsync();
             foreach (var a in cmdArgs)
@@ -68,7 +75,27 @@ public partial class App : Application
                     || a.StartsWith("asumi://", StringComparison.OrdinalIgnoreCase))
                     await _store.HandleOpenUrlAsync(a);
             }
-        });
+        }
+        catch (Exception ex)
+        {
+            LogAppError("Init", ex);
+        }
+    }
+
+    private static void LogAppError(string source, Exception? ex)
+    {
+        try
+        {
+            var dir = AppPreferences.DefaultDataDir;
+            Directory.CreateDirectory(dir);
+            var path = Path.Combine(dir, "app-error.log");
+            var line = $"[{DateTimeOffset.UtcNow:O}] [{source}] {ex}{Environment.NewLine}";
+            File.AppendAllText(path, line, Encoding.UTF8);
+        }
+        catch
+        {
+            // Never throw from diagnostic logging.
+        }
     }
 
     private void OnStoreStateChanged()
@@ -96,7 +123,7 @@ public partial class App : Application
     public void ShowMainWindow()
     {
         _awaitingInitialSilent = false;
-        _mainWindow?.Activate();
+        _mainWindow?.ShowAndFocus();
         _store?.NotifyAnnouncementIfPending();
     }
 
@@ -114,7 +141,7 @@ public partial class App : Application
         {
             _settingsWindow.RefreshUI();
         }
-        _settingsWindow.Activate();
+        WindowsPlatform.BringWindowToFront(_settingsWindow);
     }
 
     public void OpenAddTailnet()
@@ -126,7 +153,7 @@ public partial class App : Application
             _addTailnetWindow = new AddTailnetWindow(_store);
             _addTailnetWindow.Closed += (_, _) => _addTailnetWindow = null;
         }
-        _addTailnetWindow.Activate();
+        WindowsPlatform.BringWindowToFront(_addTailnetWindow);
     }
 
     public void QuitApplication()
@@ -137,11 +164,16 @@ public partial class App : Application
         _store?.Shutdown();
         _tray?.Dispose();
         _singleInstanceMutex?.Dispose();
-        _mainWindow?.Close();
-        _settingsWindow?.Close();
-        _addTailnetWindow?.Close();
-        _announcementWindow?.Close();
+        SafeClose(_announcementWindow);
+        SafeClose(_addTailnetWindow);
+        SafeClose(_settingsWindow);
+        SafeClose(_mainWindow);
         Exit();
+    }
+
+    private static void SafeClose(Window? window)
+    {
+        try { window?.Close(); } catch { }
     }
 
     private void StartSingleInstancePipeListener()

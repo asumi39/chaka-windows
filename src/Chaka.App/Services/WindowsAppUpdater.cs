@@ -86,25 +86,11 @@ public sealed class WindowsAppUpdater
             throw new InvalidDataException("Staged update folder is missing Chaka.exe.");
 
         var pid = Environment.ProcessId;
-        var target = CurrentAppDir.Replace("'", "''");
-        var staged = stagedDir.Replace("'", "''");
-        var exe = Path.Combine(CurrentAppDir, "Chaka.exe").Replace("'", "''");
+        var exe = Path.Combine(CurrentAppDir, "Chaka.exe");
         var scriptPath = Path.Combine(Path.GetTempPath(), $"chaka-swap-{Guid.NewGuid():N}.ps1");
 
-        var script = $$"""
-            $ErrorActionPreference = 'Stop'
-            $procId = {{pid}}
-            for ($i = 0; $i -lt 150; $i++) {
-              if (-not (Get-Process -Id $procId -ErrorAction SilentlyContinue)) { break }
-              Start-Sleep -Milliseconds 100
-            }
-            Copy-Item -Recurse -Force -Path '{{staged}}\*' -Destination '{{target}}\'
-            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue -Path '{{staged}}'
-            Start-Process -FilePath '{{exe}}'
-            Remove-Item -Force -ErrorAction SilentlyContinue -Path $MyInvocation.MyCommand.Path
-            """;
-
-        File.WriteAllText(scriptPath, script);
+        var script = PowerShellScriptBuilder.BuildAppSwapScript(pid, stagedDir, CurrentAppDir, exe);
+        PowerShellScriptBuilder.WriteScriptUtf8Bom(scriptPath, script);
         Process.Start(new ProcessStartInfo
         {
             FileName = "powershell.exe",

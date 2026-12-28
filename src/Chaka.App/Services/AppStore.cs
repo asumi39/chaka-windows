@@ -297,9 +297,12 @@ public sealed class AppStore
 
     public void NotifyAnnouncementIfPending()
     {
-        var pending = PendingAnnouncement;
-        if (pending is not null && ActiveAnnouncement?.Id != pending.Id)
-            AnnouncementReady?.Invoke(pending);
+        RunOnUI(() =>
+        {
+            var pending = PendingAnnouncement;
+            if (pending is not null && ActiveAnnouncement?.Id != pending.Id)
+                AnnouncementReady?.Invoke(pending);
+        });
     }
 
     public void Shutdown()
