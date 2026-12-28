@@ -23,7 +23,7 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
-        UnhandledException += (_, e) => LogAppError("UnhandledException", e.Exception);
+        UnhandledException += (_, e) => LogAppError("UnhandledException", e.Exception, e.Message);
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
@@ -82,14 +82,15 @@ public partial class App : Application
         }
     }
 
-    private static void LogAppError(string source, Exception? ex)
+    private static void LogAppError(string source, Exception? ex, string? detail = null)
     {
         try
         {
             var dir = AppPreferences.DefaultDataDir;
             Directory.CreateDirectory(dir);
             var path = Path.Combine(dir, "app-error.log");
-            var line = $"[{DateTimeOffset.UtcNow:O}] [{source}] {ex}{Environment.NewLine}";
+            var suffix = string.IsNullOrWhiteSpace(detail) ? "" : $" | detail={detail}";
+            var line = $"[{DateTimeOffset.UtcNow:O}] [{source}]{suffix} {ex}{Environment.NewLine}";
             File.AppendAllText(path, line, Encoding.UTF8);
         }
         catch

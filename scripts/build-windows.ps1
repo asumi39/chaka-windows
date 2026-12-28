@@ -66,6 +66,11 @@ foreach ($t in $targets) {
     }
     Write-Host "    Verified $bin PE machine = 0x$($actualPe.ToString('X4'))"
   }
+  $priPath = Join-Path $publishDir "resources.pri"
+  if (-not (Test-Path $priPath)) {
+    throw "Missing required WinUI resource index: $priPath"
+  }
+  Write-Host "    Verified resources.pri ($((Get-Item $priPath).Length) bytes)"
 
   $zipName = "Chaka-$Version-windows-$a.zip"
   $zipPath = Join-Path $DistDir $zipName

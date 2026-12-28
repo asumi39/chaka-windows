@@ -74,7 +74,7 @@ gh run download <run_id> -R asumi39/chaka-windows -n Chaka-0.2.0-windows-all -D 
 
 ## Known Pitfalls & Lessons Learned
 
-1. **NEVER use `dotnet publish` for unpackaged WinUI 3**: Fails on `MrtCore.PriGen.targets` (`MSB4062: Microsoft.Build.Packaging.Pri.Tasks.dll`) under newer .NET SDKs. Always use `dotnet restore $proj -r $rid -p:Platform=$platform` followed by Visual Studio `msbuild /t:Publish /p:Configuration=Release /p:Platform=$platform /p:RuntimeIdentifier=$rid /p:SelfContained=true /p:PublishDir="$out\" /m` (via `microsoft/setup-msbuild@v2` in CI).
+1. **Always keep `<EnableMsixTooling>true</EnableMsixTooling>` (even with `<WindowsPackageType>None</WindowsPackageType>`)**: Setting it to `false` falls back to legacy `MrtCore.PriGen.targets`, which fails under `dotnet publish` (`MSB4062: Microsoft.Build.Packaging.Pri.Tasks.dll`) AND silently omits `resources.pri` from `msbuild /t:Publish`, causing a fatal `XamlParseException` (`0xc000027b`) in `MainWindow.InitializeComponent()`. With `EnableMsixTooling=true`, `Microsoft.Build.Msix.Pri.targets` embeds and publishes `resources.pri` cleanly under both `dotnet publish` and Visual Studio `msbuild /t:Publish`. Both `ci.yml` and `scripts/build-windows.ps1` assert `resources.pri` exists before zipping.
 2. **`Windows.UI.Color` namespace collision**: Inside `Chaka.App.Windows`, always qualify as `global::Windows.UI.Color`.
 3. **PowerShell `$var:` interpolation**: In double-quoted strings, always write `${var}:` (not `$var:`) to avoid `ParserError`.
 4. **LF line endings in `SHA256SUMS.txt`**: Windows `Set-Content` emits CRLF, breaking `shasum -a 256 -c` on macOS/Linux. Always write with `[System.IO.File]::WriteAllText(..., [System.Text.UTF8Encoding]::new($false))` and explicit `` `n ``.

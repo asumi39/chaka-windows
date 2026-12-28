@@ -95,10 +95,10 @@ jobs:
               throw "PE machine mismatch for ${path}: expected 0x$($expected.ToString('X4')), got 0x$($actual.ToString('X4'))"
             }
           }
-          foreach ($required in @("Chaka.exe", "chaka-daemon.exe")) {
+          foreach ($required in @("Chaka.exe", "chaka-daemon.exe", "resources.pri")) {
             $full = Join-Path $out $required
-            if (-not (Test-Path $full)) { throw "Missing required binary: $full" }
-            Assert-PeMachine $full
+            if (-not (Test-Path $full)) { throw "Missing required publish artifact: $full" }
+            if ($required.EndsWith(".exe")) { Assert-PeMachine $full }
           }
           foreach ($optional in @("Microsoft.ui.xaml.dll", "WebView2Loader.dll")) {
             Assert-PeMachine (Join-Path $out $optional)
