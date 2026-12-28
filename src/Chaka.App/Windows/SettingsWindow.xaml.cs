@@ -349,13 +349,13 @@ public sealed partial class SettingsWindow : Window
         btn.FontSize = 11.5;
         btn.FontWeight = active ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Medium;
         btn.Foreground = ChakaColors.Brush(active ? ChakaColors.Porcelain : ChakaColors.Muted);
-        btn.Background = ChakaColors.Brush(active ? ChakaColors.SurfaceHover : Windows.UI.Color.FromArgb(0, 0, 0, 0));
-        btn.BorderBrush = ChakaColors.Brush(active ? ChakaColors.HairlineStrong : Windows.UI.Color.FromArgb(0, 0, 0, 0));
+        btn.Background = ChakaColors.Brush(active ? ChakaColors.SurfaceHover : global::Windows.UI.Color.FromArgb(0, 0, 0, 0));
+        btn.BorderBrush = ChakaColors.Brush(active ? ChakaColors.HairlineStrong : global::Windows.UI.Color.FromArgb(0, 0, 0, 0));
     }
 
-    private static void SetPill(Border pill, TextBlock text, string label, Windows.UI.Color color)
+    private static void SetPill(Border pill, TextBlock text, string label, global::Windows.UI.Color color)
     {
-        pill.Background = ChakaColors.Brush(Windows.UI.Color.FromArgb(0x22, color.R, color.G, color.B));
+        pill.Background = ChakaColors.Brush(global::Windows.UI.Color.FromArgb(0x22, color.R, color.G, color.B));
         text.Text = label;
         text.Foreground = ChakaColors.Brush(color);
     }
