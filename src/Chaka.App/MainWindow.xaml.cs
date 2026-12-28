@@ -283,7 +283,7 @@ public sealed partial class MainWindow : Window
     {
         var accent = isPending ? ChakaColors.Warning : ChakaColors.Glacier;
         var soft = isPending
-            ? Windows.UI.Color.FromArgb(0x24, ChakaColors.Warning.R, ChakaColors.Warning.G, ChakaColors.Warning.B)
+            ? global::Windows.UI.Color.FromArgb(0x24, ChakaColors.Warning.R, ChakaColors.Warning.G, ChakaColors.Warning.B)
             : ChakaColors.GlacierSoft;
 
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
@@ -313,7 +313,7 @@ public sealed partial class MainWindow : Window
             CornerRadius = new CornerRadius(12),
             BorderThickness = new Thickness(1),
             Background = ChakaColors.Brush(active ? soft : ChakaColors.Surface),
-            BorderBrush = ChakaColors.Brush(active ? Windows.UI.Color.FromArgb(0x55, accent.R, accent.G, accent.B) : ChakaColors.Hairline),
+            BorderBrush = ChakaColors.Brush(active ? global::Windows.UI.Color.FromArgb(0x55, accent.R, accent.G, accent.B) : ChakaColors.Hairline),
             IsEnabled = !_store.IsBusy,
         };
         btn.Click += (_, _) => onClick();
@@ -457,7 +457,7 @@ public sealed partial class MainWindow : Window
             Padding = new Thickness(8, 0, 8, 0),
             CornerRadius = new CornerRadius(7),
             BorderThickness = new Thickness(0),
-            Background = ChakaColors.Brush(selected ? ChakaColors.SurfaceHover : Windows.UI.Color.FromArgb(0, 0, 0, 0)),
+            Background = ChakaColors.Brush(selected ? ChakaColors.SurfaceHover : global::Windows.UI.Color.FromArgb(0, 0, 0, 0)),
             IsEnabled = !_store.IsBusy,
         };
         rowBtn.Click += (_, _) => _ = _store.SelectNodeAsync(node.Name);
@@ -472,8 +472,8 @@ public sealed partial class MainWindow : Window
 
     private static void StyleModeChip(Button btn, bool active)
     {
-        btn.Background = ChakaColors.Brush(active ? ChakaColors.SurfaceHover : Windows.UI.Color.FromArgb(0, 0, 0, 0));
-        btn.BorderBrush = ChakaColors.Brush(active ? ChakaColors.HairlineStrong : Windows.UI.Color.FromArgb(0, 0, 0, 0));
+        btn.Background = ChakaColors.Brush(active ? ChakaColors.SurfaceHover : global::Windows.UI.Color.FromArgb(0, 0, 0, 0));
+        btn.BorderBrush = ChakaColors.Brush(active ? ChakaColors.HairlineStrong : global::Windows.UI.Color.FromArgb(0, 0, 0, 0));
         btn.Foreground = ChakaColors.Brush(active ? ChakaColors.Porcelain : ChakaColors.Muted);
         btn.FontWeight = active ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Medium;
     }

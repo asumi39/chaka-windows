@@ -697,13 +697,14 @@ public sealed class AppStore
 
     public void RestartToApplyUpdate()
     {
-        if (UpdatePhase.Stage != AppUpdateStage.ReadyToRestart || string.IsNullOrEmpty(UpdatePhase.StagedDir))
+        var stagedDir = UpdatePhase.StagedDir;
+        if (UpdatePhase.Stage != AppUpdateStage.ReadyToRestart || string.IsNullOrEmpty(stagedDir))
             return;
-        UpdatePhase = new AppUpdatePhase(AppUpdateStage.Installing, 1.0, UpdatePhase.Version, UpdatePhase.StagedDir);
+        UpdatePhase = new AppUpdatePhase(AppUpdateStage.Installing, 1.0, UpdatePhase.Version, stagedDir);
         RaiseChanged();
         try
         {
-            WindowsAppUpdater.Shared.ApplyStagedAndRelaunch(UpdatePhase.StagedDir, () =>
+            WindowsAppUpdater.Shared.ApplyStagedAndRelaunch(stagedDir, () =>
             {
                 Shutdown();
                 RequestQuit?.Invoke();

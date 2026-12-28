@@ -63,7 +63,10 @@ public sealed partial class AnnouncementWindow : Window
         try
         {
             var userDataDir = Path.Combine(AppPreferences.DefaultDataDir, "WebView2");
-            var env = await CoreWebView2Environment.CreateAsync(userDataFolder: userDataDir);
+            var env = await CoreWebView2Environment.CreateWithOptionsAsync(
+                browserExecutableFolder: null,
+                userDataFolder: userDataDir,
+                options: null);
             await NoticeWebView.EnsureCoreWebView2Async(env);
             var core = NoticeWebView.CoreWebView2;
 
@@ -129,7 +132,7 @@ public sealed partial class AnnouncementWindow : Window
                 catch { }
             };
 
-            core.NavigationStarting += (_, e) =>
+            core.NavigationStarting += (sender, e) =>
             {
                 if (!Uri.TryCreate(e.Uri, UriKind.Absolute, out var navUri))
                 {
