@@ -1,0 +1,26 @@
+<UserControl
+    x:Class="Chaka.App.Controls.DailyActivityStrip"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Spacing="3">
+        <Grid Height="14">
+            <Border VerticalAlignment="Bottom" Height="1" Background="{StaticResource ChakaHairlineBrush}" />
+            <Grid x:Name="BarsGrid" Height="12" VerticalAlignment="Bottom" ColumnSpacing="3" />
+        </Grid>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="LeftLabel"
+                       Grid.Column="0"
+                       FontSize="10.5"
+                       Foreground="{StaticResource ChakaFaintBrush}"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="RightLabel"
+                       Grid.Column="1"
+                       FontSize="10.5"
+                       Foreground="{StaticResource ChakaFaintBrush}" />
+        </Grid>
+    </StackPanel>
+</UserControl>

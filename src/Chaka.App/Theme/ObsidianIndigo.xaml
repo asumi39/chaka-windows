@@ -1,0 +1,122 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Chaka V2-2d Obsidian Indigo Palette (matches chaka-macos ChakaTheme.swift 1:1) -->
+    <Color x:Key="ChakaCanvasColor">#FF0E1320</Color>
+    <Color x:Key="ChakaSurfaceColor">#FF161D2E</Color>
+    <Color x:Key="ChakaSurfaceHoverColor">#FF1E273C</Color>
+    <Color x:Key="ChakaHairlineColor">#14F4F7FC</Color>
+    <Color x:Key="ChakaHairlineStrongColor">#29F4F7FC</Color>
+    <Color x:Key="ChakaCobaltColor">#FF4E77CE</Color>
+    <Color x:Key="ChakaCobaltHoverColor">#FF5E86DA</Color>
+    <Color x:Key="ChakaCobaltBrightColor">#FF6E96E8</Color>
+    <Color x:Key="ChakaCobaltSoftColor">#244E77CE</Color>
+    <Color x:Key="ChakaGlacierColor">#FF41D1E0</Color>
+    <Color x:Key="ChakaGlacierSoftColor">#2441D1E0</Color>
+    <Color x:Key="ChakaPorcelainColor">#FFF4F7FC</Color>
+    <Color x:Key="ChakaMutedColor">#FFABB7CD</Color>
+    <Color x:Key="ChakaFaintColor">#FF808CA6</Color>
+    <Color x:Key="ChakaPositiveColor">#FF3ECF8E</Color>
+    <Color x:Key="ChakaWarningColor">#FFF0B429</Color>
+    <Color x:Key="ChakaSlowColor">#FFF0883E</Color>
+    <Color x:Key="ChakaDangerColor">#FFEF7A82</Color>
+
+    <SolidColorBrush x:Key="ChakaCanvasBrush" Color="{StaticResource ChakaCanvasColor}" />
+    <SolidColorBrush x:Key="ChakaSurfaceBrush" Color="{StaticResource ChakaSurfaceColor}" />
+    <SolidColorBrush x:Key="ChakaSurfaceHoverBrush" Color="{StaticResource ChakaSurfaceHoverColor}" />
+    <SolidColorBrush x:Key="ChakaHairlineBrush" Color="{StaticResource ChakaHairlineColor}" />
+    <SolidColorBrush x:Key="ChakaHairlineStrongBrush" Color="{StaticResource ChakaHairlineStrongColor}" />
+    <SolidColorBrush x:Key="ChakaCobaltBrush" Color="{StaticResource ChakaCobaltColor}" />
+    <SolidColorBrush x:Key="ChakaCobaltHoverBrush" Color="{StaticResource ChakaCobaltHoverColor}" />
+    <SolidColorBrush x:Key="ChakaCobaltBrightBrush" Color="{StaticResource ChakaCobaltBrightColor}" />
+    <SolidColorBrush x:Key="ChakaCobaltSoftBrush" Color="{StaticResource ChakaCobaltSoftColor}" />
+    <SolidColorBrush x:Key="ChakaGlacierBrush" Color="{StaticResource ChakaGlacierColor}" />
+    <SolidColorBrush x:Key="ChakaGlacierSoftBrush" Color="{StaticResource ChakaGlacierSoftColor}" />
+    <SolidColorBrush x:Key="ChakaPorcelainBrush" Color="{StaticResource ChakaPorcelainColor}" />
+    <SolidColorBrush x:Key="ChakaMutedBrush" Color="{StaticResource ChakaMutedColor}" />
+    <SolidColorBrush x:Key="ChakaFaintBrush" Color="{StaticResource ChakaFaintColor}" />
+    <SolidColorBrush x:Key="ChakaPositiveBrush" Color="{StaticResource ChakaPositiveColor}" />
+    <SolidColorBrush x:Key="ChakaWarningBrush" Color="{StaticResource ChakaWarningColor}" />
+    <SolidColorBrush x:Key="ChakaSlowBrush" Color="{StaticResource ChakaSlowColor}" />
+    <SolidColorBrush x:Key="ChakaDangerBrush" Color="{StaticResource ChakaDangerColor}" />
+
+    <!-- Elevated Obsidian Card -->
+    <Style x:Key="ChakaCardBorder" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource ChakaSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ChakaHairlineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="14" />
+    </Style>
+
+    <!-- Primary Cobalt Button -->
+    <Style x:Key="ChakaPrimaryButton" TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource ChakaCobaltBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource ChakaPorcelainBrush}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- Secondary Surface Button -->
+    <Style x:Key="ChakaSecondaryButton" TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource ChakaSurfaceBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource ChakaPorcelainBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ChakaHairlineStrongBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="Medium" />
+    </Style>
+
+    <!-- Flat Ghost / Text Button -->
+    <Style x:Key="ChakaTextButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource ChakaMutedBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+
+    <!-- Destructive Text Button -->
+    <Style x:Key="ChakaDestructiveTextButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource ChakaDangerBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- Compact Icon Button -->
+    <Style x:Key="ChakaIconButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource ChakaMutedBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="6" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Width" Value="26" />
+        <Setter Property="Height" Value="26" />
+    </Style>
+
+    <!-- Obsidian Input Field -->
+    <Style x:Key="ChakaTextBox" TargetType="TextBox">
+        <Setter Property="Background" Value="{StaticResource ChakaCanvasBrush}" />
+        <Setter Property="Foreground" Value="{StaticResource ChakaPorcelainBrush}" />
+        <Setter Property="BorderBrush" Value="{StaticResource ChakaHairlineStrongBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="Padding" Value="10,6" />
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+
+</ResourceDictionary>

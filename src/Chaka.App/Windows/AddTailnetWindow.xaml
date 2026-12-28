@@ -1,0 +1,73 @@
+<Window
+    x:Class="Chaka.App.Windows.AddTailnetWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Add Tailnet">
+    <Grid Background="{StaticResource ChakaCanvasBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="38" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid x:Name="TitleBarGrid" Grid.Row="0" Padding="16,0,142,0">
+            <TextBlock x:Name="HeaderTitle" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" VerticalAlignment="Center" />
+        </Grid>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel Padding="16" Spacing="12">
+                <TextBlock x:Name="SubtitleText" FontSize="12" Foreground="{StaticResource ChakaMutedBrush}" TextWrapping="Wrap" />
+
+                <!-- OAuth Waiting Card -->
+                <Border x:Name="WaitingCard" Visibility="Collapsed" Style="{StaticResource ChakaCardBorder}" Padding="16">
+                    <StackPanel Spacing="12" HorizontalAlignment="Center">
+                        <ProgressRing IsActive="True" Width="26" Height="26" Foreground="{StaticResource ChakaGlacierBrush}" />
+                        <TextBlock x:Name="WaitingTitle" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" HorizontalAlignment="Center" TextAlignment="Center" />
+                        <TextBlock x:Name="WaitingBody" FontSize="11.5" Foreground="{StaticResource ChakaMutedBrush}" TextWrapping="Wrap" TextAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                            <Button x:Name="OpenBrowserBtn" Style="{StaticResource ChakaPrimaryButton}" Click="OpenBrowserBtn_Click" />
+                            <Button x:Name="CopyLinkBtn" Style="{StaticResource ChakaSecondaryButton}" Click="CopyLinkBtn_Click" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Form Card -->
+                <Border x:Name="FormCard" Style="{StaticResource ChakaCardBorder}" Padding="14">
+                    <StackPanel Spacing="10">
+                        <StackPanel Spacing="4">
+                            <TextBlock x:Name="NameLabel" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ChakaMutedBrush}" />
+                            <TextBox x:Name="NameInput" Style="{StaticResource ChakaTextBox}" TextChanged="FormInput_Changed" />
+                        </StackPanel>
+
+                        <Expander x:Name="AdvancedExpander" HorizontalAlignment="Stretch" Background="Transparent" BorderThickness="0" Padding="0">
+                            <StackPanel Spacing="10" Padding="0,8,0,0">
+                                <StackPanel Spacing="4">
+                                    <TextBlock x:Name="HostnameLabel" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ChakaMutedBrush}" />
+                                    <TextBox x:Name="HostnameInput" Style="{StaticResource ChakaTextBox}" />
+                                </StackPanel>
+                                <StackPanel Spacing="4">
+                                    <TextBlock x:Name="AuthKeyLabel" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ChakaMutedBrush}" />
+                                    <TextBox x:Name="AuthKeyInput" Style="{StaticResource ChakaTextBox}" TextChanged="FormInput_Changed" />
+                                </StackPanel>
+                                <StackPanel Spacing="4">
+                                    <TextBlock x:Name="ExitNodeLabel" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource ChakaMutedBrush}" />
+                                    <TextBox x:Name="ExitNodeInput" Style="{StaticResource ChakaTextBox}" />
+                                </StackPanel>
+                                <CheckBox x:Name="AcceptRoutesCheck" IsChecked="True" FontSize="12" Foreground="{StaticResource ChakaPorcelainBrush}" />
+                            </StackPanel>
+                        </Expander>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock x:Name="ErrorText" Visibility="Collapsed" FontSize="11" Foreground="{StaticResource ChakaDangerBrush}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{StaticResource ChakaHairlineBrush}" Padding="16,0" Height="48">
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Button x:Name="CancelBtn" Style="{StaticResource ChakaTextButton}" Click="CancelBtn_Click" />
+                <Button x:Name="SubmitBtn" Style="{StaticResource ChakaPrimaryButton}" Click="SubmitBtn_Click" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

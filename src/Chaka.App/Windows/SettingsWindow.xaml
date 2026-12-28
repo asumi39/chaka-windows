@@ -1,0 +1,266 @@
+<Window
+    x:Class="Chaka.App.Windows.SettingsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Chaka.App.Controls"
+    Title="Settings">
+    <Grid Background="{StaticResource ChakaCanvasBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="38" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid x:Name="TitleBarGrid" Grid.Row="0" Padding="16,0,142,0">
+            <TextBlock x:Name="HeaderTitle" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" VerticalAlignment="Center" />
+        </Grid>
+
+        <!-- Segmented 4-Tab Bar -->
+        <StackPanel Grid.Row="1">
+            <Border Margin="16,2,16,10"
+                    Padding="3"
+                    CornerRadius="8"
+                    Background="{StaticResource ChakaSurfaceBrush}"
+                    BorderBrush="{StaticResource ChakaHairlineBrush}"
+                    BorderThickness="1">
+                <Grid ColumnSpacing="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="TabGeneralBtn" Grid.Column="0" HorizontalAlignment="Stretch" Height="28" CornerRadius="6" BorderThickness="1" Click="TabGeneral_Click" />
+                    <Button x:Name="TabNetworkBtn" Grid.Column="1" HorizontalAlignment="Stretch" Height="28" CornerRadius="6" BorderThickness="1" Click="TabNetwork_Click" />
+                    <Button x:Name="TabUpdatesBtn" Grid.Column="2" HorizontalAlignment="Stretch" Height="28" CornerRadius="6" BorderThickness="1" Click="TabUpdates_Click" />
+                    <Button x:Name="TabAccountBtn" Grid.Column="3" HorizontalAlignment="Stretch" Height="28" CornerRadius="6" BorderThickness="1" Click="TabAccount_Click" />
+                </Grid>
+            </Border>
+            <Border Height="1" Background="{StaticResource ChakaHairlineBrush}" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel Padding="16" Spacing="12">
+                <!-- General Tab -->
+                <StackPanel x:Name="GeneralPanel" Spacing="12">
+                    <TextBlock x:Name="AppearanceHeader" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaFaintBrush}" Margin="2,0,0,-6" />
+                    <Border Style="{StaticResource ChakaCardBorder}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="LanguageLabel" Grid.Column="0" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" VerticalAlignment="Center" />
+                            <Button x:Name="LangPickerBtn"
+                                    Grid.Column="1"
+                                    Width="148" Height="28"
+                                    Background="{StaticResource ChakaCanvasBrush}"
+                                    BorderBrush="{StaticResource ChakaHairlineStrongBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    HorizontalContentAlignment="Stretch"
+                                    Click="LangPickerBtn_Click">
+                                <Grid>
+                                    <TextBlock x:Name="LangPickerText" FontSize="12" Foreground="{StaticResource ChakaPorcelainBrush}" VerticalAlignment="Center" />
+                                    <FontIcon Glyph="&#xE70D;" FontSize="9" Foreground="{StaticResource ChakaFaintBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                            </Button>
+                        </Grid>
+                    </Border>
+
+                    <TextBlock x:Name="StartupHeader" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaFaintBrush}" Margin="2,0,0,-6" />
+                    <Border Style="{StaticResource ChakaCardBorder}">
+                        <StackPanel Spacing="12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                                    <TextBlock x:Name="LaunchAtLoginTitle" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" />
+                                    <TextBlock x:Name="LaunchAtLoginSub" FontSize="11" Foreground="{StaticResource ChakaFaintBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="LaunchAtLoginToggle" Grid.Column="1" OnContent="" OffContent="" MinWidth="0" Toggled="LaunchAtLoginToggle_Toggled" />
+                            </Grid>
+                            <Border Height="1" Background="{StaticResource ChakaHairlineBrush}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                                    <TextBlock x:Name="SilentLaunchTitle" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" />
+                                    <TextBlock x:Name="SilentLaunchSub" FontSize="11" Foreground="{StaticResource ChakaFaintBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="SilentLaunchToggle" Grid.Column="1" OnContent="" OffContent="" MinWidth="0" Toggled="SilentLaunchToggle_Toggled" />
+                            </Grid>
+                            <TextBlock x:Name="LaunchErrorText" Visibility="Collapsed" FontSize="11" Foreground="{StaticResource ChakaDangerBrush}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Network Tab -->
+                <StackPanel x:Name="NetworkPanel" Visibility="Collapsed" Spacing="12">
+                    <Border Style="{StaticResource ChakaCardBorder}">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Spacing="3">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock x:Name="TunTitle" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" />
+                                    <Border x:Name="TunPill" CornerRadius="10" Padding="7,1">
+                                        <TextBlock x:Name="TunPillText" FontSize="10.5" FontWeight="SemiBold" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock x:Name="TunSubtitle" FontSize="11" Foreground="{StaticResource ChakaFaintBrush}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <Button x:Name="TunUpdateBtn" Visibility="Collapsed" Style="{StaticResource ChakaPrimaryButton}" Click="TunActionBtn_Click" />
+                                <Button x:Name="TunEnableBtn" Visibility="Collapsed" Style="{StaticResource ChakaSecondaryButton}" Click="TunActionBtn_Click" />
+                                <Button x:Name="TunRemoveBtn" Visibility="Collapsed" Style="{StaticResource ChakaDestructiveTextButton}" Click="TunRemoveBtn_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource ChakaCardBorder}">
+                        <StackPanel Spacing="10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="DiagTitle" Grid.Column="0" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" VerticalAlignment="Center" />
+                                <Button x:Name="DiagCheckBtn" Grid.Column="1" Style="{StaticResource ChakaSecondaryButton}" Click="DiagCheckBtn_Click" />
+                            </Grid>
+                            <Border x:Name="DiagResultBox" Visibility="Collapsed" CornerRadius="8" Background="{StaticResource ChakaCanvasBrush}" BorderBrush="{StaticResource ChakaHairlineBrush}" BorderThickness="1" Padding="10,8">
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Spacing="2">
+                                        <TextBlock x:Name="DiagStatusText" FontSize="11.5" FontWeight="SemiBold" />
+                                        <TextBlock x:Name="DiagIpText" FontSize="11" Foreground="{StaticResource ChakaPorcelainBrush}" IsTextSelectionEnabled="True" />
+                                    </StackPanel>
+                                    <Button x:Name="DiagCopyBtn" Grid.Column="1" Style="{StaticResource ChakaIconButton}" Click="DiagCopyBtn_Click">
+                                        <FontIcon Glyph="&#xE8C8;" FontSize="11" />
+                                    </Button>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource ChakaCardBorder}">
+                        <StackPanel Spacing="10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="ManageTailnetsTitle" Grid.Column="0" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" VerticalAlignment="Center" />
+                                <Button x:Name="NetAddTailnetBtn" Grid.Column="1" Style="{StaticResource ChakaSecondaryButton}" Click="NetAddTailnetBtn_Click" />
+                            </Grid>
+                            <StackPanel x:Name="NetTailnetsList" Spacing="8" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Updates Tab -->
+                <StackPanel x:Name="UpdatesPanel" Visibility="Collapsed" Spacing="12">
+                    <Border Style="{StaticResource ChakaCardBorder}">
+                        <StackPanel Spacing="12">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="24" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <controls:ChakanaEmblem Grid.Column="0" Width="24" Height="24" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                    <TextBlock x:Name="UpdVersionText" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" />
+                                    <Border x:Name="UpdPill" CornerRadius="10" Padding="7,1">
+                                        <TextBlock x:Name="UpdPillText" FontSize="10.5" FontWeight="SemiBold" />
+                                    </Border>
+                                </StackPanel>
+                                <Button x:Name="CheckUpdatesBtn" Grid.Column="2" Style="{StaticResource ChakaSecondaryButton}" Click="CheckUpdatesBtn_Click" />
+                            </Grid>
+
+                            <StackPanel x:Name="UpdDetailsPanel" Visibility="Collapsed" Spacing="10">
+                                <Border Height="1" Background="{StaticResource ChakaHairlineBrush}" />
+                                <TextBlock x:Name="UpdNotesText" FontSize="11" Foreground="{StaticResource ChakaMutedBrush}" MaxLines="4" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                                <ProgressBar x:Name="UpdProgressBar" Visibility="Collapsed" Minimum="0" Maximum="1" Foreground="{StaticResource ChakaCobaltBrightBrush}" />
+                                <TextBlock x:Name="UpdPhaseText" Visibility="Collapsed" FontSize="11" Foreground="{StaticResource ChakaMutedBrush}" />
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Button x:Name="UpdActionBtn" Style="{StaticResource ChakaPrimaryButton}" Click="UpdActionBtn_Click" />
+                                    <Button x:Name="UpdReleaseNotesBtn" Visibility="Collapsed" Style="{StaticResource ChakaTextButton}" Click="UpdReleaseNotesBtn_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource ChakaCardBorder}">
+                        <StackPanel Spacing="12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="AutoCheckTitle" Grid.Column="0" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" VerticalAlignment="Center" />
+                                <ToggleSwitch x:Name="AutoCheckToggle" Grid.Column="1" OnContent="" OffContent="" MinWidth="0" Toggled="AutoCheckToggle_Toggled" />
+                            </Grid>
+                            <Border Height="1" Background="{StaticResource ChakaHairlineBrush}" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0" Spacing="2" Margin="0,0,12,0">
+                                    <TextBlock x:Name="AutoInstallTitle" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" />
+                                    <TextBlock x:Name="AutoInstallSub" FontSize="11" Foreground="{StaticResource ChakaFaintBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch x:Name="AutoInstallToggle" Grid.Column="1" OnContent="" OffContent="" MinWidth="0" Toggled="AutoInstallToggle_Toggled" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock x:Name="UpdErrorText" Visibility="Collapsed" FontSize="11" Foreground="{StaticResource ChakaDangerBrush}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                </StackPanel>
+
+                <!-- Account Tab -->
+                <StackPanel x:Name="AccountPanel" Visibility="Collapsed" Spacing="12">
+                    <Border Style="{StaticResource ChakaCardBorder}">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock x:Name="AcctNameText" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" />
+                                <TextBlock x:Name="AcctSubText" FontSize="11" Foreground="{StaticResource ChakaMutedBrush}" TextWrapping="Wrap" />
+                                <TextBlock x:Name="AcctExpText" Visibility="Collapsed" FontSize="10.5" Foreground="{StaticResource ChakaFaintBrush}" />
+                            </StackPanel>
+                            <Button x:Name="AcctActionBtn" Grid.Column="1" VerticalAlignment="Center" Click="AcctActionBtn_Click" />
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource ChakaCardBorder}">
+                        <StackPanel Spacing="10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="DetailsTitle" Grid.Column="0" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" VerticalAlignment="Center" />
+                                <Button x:Name="CopyInfoBtn" Grid.Column="1" Style="{StaticResource ChakaTextButton}" Padding="6,2" Click="CopyInfoBtn_Click" />
+                            </Grid>
+                            <Border Height="1" Background="{StaticResource ChakaHairlineBrush}" />
+                            <StackPanel x:Name="DetailsRowsPanel" Spacing="8" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>

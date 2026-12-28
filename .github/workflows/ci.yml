@@ -1,0 +1,68 @@
+name: Windows CI
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout chaka-windows
+        uses: actions/checkout@v4
+        with:
+          path: chaka-windows
+
+      - name: Checkout chaka-core
+        uses: actions/checkout@v4
+        with:
+          repository: asumi39/chaka-core
+          path: chaka-core
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
+          cache-dependency-path: chaka-core/go.sum
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Build chaka-daemon.exe
+        shell: pwsh
+        run: |
+          cd chaka-core
+          $env:CGO_ENABLED = "0"
+          $env:GOOS = "windows"
+          $env:GOARCH = "amd64"
+          go build -tags with_gvisor -trimpath -ldflags "-s -w -H=windowsgui" -o ..\chaka-windows\src\Chaka.App\chaka-daemon.exe ./cmd/chaka-daemon
+
+      - name: Run Chaka.CoreClient unit tests
+        shell: pwsh
+        run: dotnet test chaka-windows\tests\Chaka.CoreClient.Tests\Chaka.CoreClient.Tests.csproj -c Release --verbosity normal
+
+      - name: Publish Chaka.App (win-x64, unpackaged WinUI 3)
+        shell: pwsh
+        run: |
+          dotnet restore chaka-windows\src\Chaka.App\Chaka.App.csproj -r win-x64
+          dotnet publish chaka-windows\src\Chaka.App\Chaka.App.csproj -c Release -r win-x64 --self-contained true --no-restore -o chaka-windows\build\Chaka-windows-amd64
+
+      - name: Package zip and SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path chaka-windows\dist | Out-Null
+          $zip = "chaka-windows\dist\Chaka-0.2.0-windows-amd64.zip"
+          Compress-Archive -Path "chaka-windows\build\Chaka-windows-amd64\*" -DestinationPath $zip -CompressionLevel Optimal
+          $hash = (Get-FileHash -Algorithm SHA256 -Path $zip).Hash.ToLowerInvariant()
+          "$hash  Chaka-0.2.0-windows-amd64.zip" | Set-Content -Path "chaka-windows\dist\SHA256SUMS.txt" -Encoding Ascii
+          Get-Item $zip, "chaka-windows\dist\SHA256SUMS.txt"
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Chaka-0.2.0-windows-amd64
+          path: chaka-windows/dist/*
+          retention-days: 14
