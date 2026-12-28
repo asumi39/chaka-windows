@@ -6,8 +6,37 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-and-test:
+  test:
     runs-on: windows-latest
+    steps:
+      - name: Checkout chaka-windows
+        uses: actions/checkout@v4
+        with:
+          path: chaka-windows
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Run Chaka.CoreClient unit tests
+        shell: pwsh
+        run: dotnet test chaka-windows\tests\Chaka.CoreClient.Tests\Chaka.CoreClient.Tests.csproj -c Release --verbosity normal
+
+  build:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            platform: x64
+            rid: win-x64
+            pe_machine: '0x8664'
+          - arch: arm64
+            platform: ARM64
+            rid: win-arm64
+            pe_machine: '0xAA64'
     steps:
       - name: Checkout chaka-windows
         uses: actions/checkout@v4
@@ -34,40 +63,110 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
-      - name: Build chaka-daemon.exe
+      - name: Build chaka-daemon.exe (${{ matrix.arch }})
         shell: pwsh
         run: |
           cd chaka-core
           $env:CGO_ENABLED = "0"
           $env:GOOS = "windows"
-          $env:GOARCH = "amd64"
+          $env:GOARCH = "${{ matrix.arch }}"
           go build -tags with_gvisor -trimpath -ldflags "-s -w -H=windowsgui" -o ..\chaka-windows\src\Chaka.App\chaka-daemon.exe ./cmd/chaka-daemon
 
-      - name: Run Chaka.CoreClient unit tests
-        shell: pwsh
-        run: dotnet test chaka-windows\tests\Chaka.CoreClient.Tests\Chaka.CoreClient.Tests.csproj -c Release --verbosity normal
-
-      - name: Publish Chaka.App (win-x64, unpackaged WinUI 3)
+      - name: Publish Chaka.App (${{ matrix.rid }}, unpackaged WinUI 3)
         shell: pwsh
         run: |
           $proj = (Resolve-Path "chaka-windows\src\Chaka.App\Chaka.App.csproj").Path
-          $out = Join-Path (Get-Location).Path "chaka-windows\build\Chaka-windows-amd64\"
-          dotnet restore $proj -r win-x64
-          msbuild $proj /t:Publish /p:Configuration=Release /p:Platform=x64 /p:RuntimeIdentifier=win-x64 /p:SelfContained=true /p:PublishDir="$out" /m
+          $out = Join-Path (Get-Location).Path "chaka-windows\build\Chaka-windows-${{ matrix.arch }}\"
+          dotnet restore $proj -r ${{ matrix.rid }} -p:Platform=${{ matrix.platform }}
+          msbuild $proj /t:Publish /p:Configuration=Release /p:Platform=${{ matrix.platform }} /p:RuntimeIdentifier=${{ matrix.rid }} /p:SelfContained=true /p:PublishDir="$out" /m
 
-      - name: Package zip and SHA256SUMS.txt
+      - name: Verify PE machine headers (${{ matrix.arch }})
+        shell: pwsh
+        run: |
+          $out = Join-Path (Get-Location).Path "chaka-windows\build\Chaka-windows-${{ matrix.arch }}"
+          $expected = [Convert]::ToUInt16("${{ matrix.pe_machine }}", 16)
+          function Assert-PeMachine([string]$path) {
+            if (-not (Test-Path $path)) { return }
+            $bytes = [System.IO.File]::ReadAllBytes($path)
+            $peOffset = [BitConverter]::ToUInt32($bytes, 0x3C)
+            $actual = [BitConverter]::ToUInt16($bytes, [int]$peOffset + 4)
+            Write-Host "$path -> 0x$($actual.ToString('X4'))"
+            if ($actual -ne $expected) {
+              throw "PE machine mismatch for $path: expected 0x$($expected.ToString('X4')), got 0x$($actual.ToString('X4'))"
+            }
+          }
+          foreach ($required in @("Chaka.exe", "chaka-daemon.exe")) {
+            $full = Join-Path $out $required
+            if (-not (Test-Path $full)) { throw "Missing required binary: $full" }
+            Assert-PeMachine $full
+          }
+          foreach ($optional in @("Microsoft.ui.xaml.dll", "WebView2Loader.dll")) {
+            Assert-PeMachine (Join-Path $out $optional)
+          }
+
+      - name: Package zip and checksum (${{ matrix.arch }})
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path chaka-windows\dist | Out-Null
-          $zip = "chaka-windows\dist\Chaka-0.2.0-windows-amd64.zip"
-          Compress-Archive -Path "chaka-windows\build\Chaka-windows-amd64\*" -DestinationPath $zip -CompressionLevel Optimal
+          $zipName = "Chaka-0.2.0-windows-${{ matrix.arch }}.zip"
+          $zip = "chaka-windows\dist\$zipName"
+          Compress-Archive -Path "chaka-windows\build\Chaka-windows-${{ matrix.arch }}\*" -DestinationPath $zip -CompressionLevel Optimal
           $hash = (Get-FileHash -Algorithm SHA256 -Path $zip).Hash.ToLowerInvariant()
-          "$hash  Chaka-0.2.0-windows-amd64.zip" | Set-Content -Path "chaka-windows\dist\SHA256SUMS.txt" -Encoding Ascii
-          Get-Item $zip, "chaka-windows\dist\SHA256SUMS.txt"
+          $sumsPath = (Join-Path (Get-Location).Path "chaka-windows\dist\SHA256SUMS-${{ matrix.arch }}.txt")
+          [System.IO.File]::WriteAllText($sumsPath, "$hash  $zipName`n", [System.Text.UTF8Encoding]::new($false))
+          Get-Item $zip, $sumsPath
 
-      - name: Upload Windows artifact
+      - name: Upload ${{ matrix.arch }} artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Chaka-0.2.0-windows-amd64
+          name: Chaka-0.2.0-windows-${{ matrix.arch }}
           path: chaka-windows/dist/*
+          retention-days: 14
+
+  package:
+    needs: [test, build]
+    runs-on: windows-latest
+    steps:
+      - name: Download amd64 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Chaka-0.2.0-windows-amd64
+          path: dist
+
+      - name: Download arm64 artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Chaka-0.2.0-windows-arm64
+          path: dist
+
+      - name: Merge and verify SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $lines = New-Object System.Collections.Generic.List[string]
+          foreach ($arch in @("amd64", "arm64")) {
+            $part = "dist\SHA256SUMS-$arch.txt"
+            $content = (Get-Content -Raw $part).Trim()
+            if (-not $content) { throw "Empty checksum file: $part" }
+            $lines.Add($content)
+            Remove-Item -Force $part
+          }
+          $sumsPath = Join-Path (Get-Location).Path "dist\SHA256SUMS.txt"
+          [System.IO.File]::WriteAllText($sumsPath, ($lines -join "`n") + "`n", [System.Text.UTF8Encoding]::new($false))
+          foreach ($line in $lines) {
+            $parts = $line -split '\s+', 2
+            $expected = $parts[0].ToLowerInvariant()
+            $file = Join-Path "dist" $parts[1].Trim()
+            $actual = (Get-FileHash -Algorithm SHA256 -Path $file).Hash.ToLowerInvariant()
+            if ($actual -ne $expected) {
+              throw "Checksum mismatch for $file: expected $expected, got $actual"
+            }
+            Write-Host "Verified $file ($actual)"
+          }
+          Get-ChildItem dist
+
+      - name: Upload combined artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Chaka-0.2.0-windows-all
+          path: dist/*
           retention-days: 14

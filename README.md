@@ -23,8 +23,13 @@ Native Windows 11 client for **Chaka** (`WinUI 3`, Obsidian Indigo V2-2d design 
 
 ## Build Requirements (Windows)
 
-- Windows 10/11 SDK + .NET 8 SDK + Go 1.24 (for compiling `chaka-daemon.exe`).
+- Windows 10/11 (x64 or ARM64) SDK + .NET 8 SDK + Go 1.24 (for compiling `chaka-daemon.exe`).
 
 ```powershell
+# Build both windows-amd64 and windows-arm64 (default)
 .\scripts\build-windows.ps1
+
+# Or build a single architecture
+.\scripts\build-windows.ps1 -Arch arm64
+.\scripts\build-windows.ps1 -Arch amd64
 ```
