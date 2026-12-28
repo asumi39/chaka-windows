@@ -92,7 +92,7 @@ jobs:
             $actual = [BitConverter]::ToUInt16($bytes, [int]$peOffset + 4)
             Write-Host "$path -> 0x$($actual.ToString('X4'))"
             if ($actual -ne $expected) {
-              throw "PE machine mismatch for $path: expected 0x$($expected.ToString('X4')), got 0x$($actual.ToString('X4'))"
+              throw "PE machine mismatch for ${path}: expected 0x$($expected.ToString('X4')), got 0x$($actual.ToString('X4'))"
             }
           }
           foreach ($required in @("Chaka.exe", "chaka-daemon.exe")) {
@@ -158,7 +158,7 @@ jobs:
             $file = Join-Path "dist" $parts[1].Trim()
             $actual = (Get-FileHash -Algorithm SHA256 -Path $file).Hash.ToLowerInvariant()
             if ($actual -ne $expected) {
-              throw "Checksum mismatch for $file: expected $expected, got $actual"
+              throw "Checksum mismatch for ${file}: expected $expected, got $actual"
             }
             Write-Host "Verified $file ($actual)"
           }
