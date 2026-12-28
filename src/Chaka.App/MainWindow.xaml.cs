@@ -149,6 +149,9 @@ public sealed partial class MainWindow : Window
         HeroEmblem.SetTrayState(_store.TrayState);
         HeroSpinner.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         HeroSpinner.IsActive = busy;
+        var heroCountry = _store.ActiveLineCountryCode;
+        HeroFlagBadge.SetCountryCode(heroCountry);
+        HeroFlagBadge.Visibility = !string.IsNullOrEmpty(heroCountry) ? Visibility.Visible : Visibility.Collapsed;
         HeroTitle.Text = _store.StatusTitle;
         HeroSubtitle.Text = _store.StatusSubtitle;
 
@@ -407,15 +410,16 @@ public sealed partial class MainWindow : Window
         inner.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         inner.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
 
-        var flagText = new TextBlock
+        var flagBadge = new Controls.CountryFlagBadge
         {
-            Text = string.IsNullOrEmpty(node.Flag) ? "🌐" : node.Flag,
-            FontSize = 13,
+            Width = 18,
+            Height = 12,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         };
-        Grid.SetColumn(flagText, 0);
-        inner.Children.Add(flagText);
+        flagBadge.SetCountryCode(node.CountryCode);
+        Grid.SetColumn(flagBadge, 0);
+        inner.Children.Add(flagBadge);
 
         var titleStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, VerticalAlignment = VerticalAlignment.Center };
         titleStack.Children.Add(new TextBlock

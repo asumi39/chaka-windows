@@ -144,6 +144,8 @@ public sealed class AppStore
         }
     }
 
+    public string? ActiveLineCountryCode => State?.SelectedNodeItem?.CountryCode;
+
     public string StatusSubtitle
     {
         get
@@ -151,7 +153,7 @@ public sealed class AppStore
             if (State is null) return L10n.Text(L10nKey.WaitingForService);
             var item = State.SelectedNodeItem;
             if (item is not null)
-                return string.IsNullOrEmpty(item.Flag) ? item.DisplayTitle : $"{item.Flag} {item.DisplayTitle}";
+                return item.DisplayTitle;
             if (!State.Connected) return L10n.Text(L10nKey.ClickToConnect);
             return string.IsNullOrEmpty(State.SelectedNode) ? L10n.Text(L10nKey.Protected) : State.SelectedNode;
         }

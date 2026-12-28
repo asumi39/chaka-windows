@@ -163,6 +163,7 @@
                                     </StackPanel>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <controls:CountryFlagBadge x:Name="HeroFlagBadge" Visibility="Collapsed" Width="16" Height="11" VerticalAlignment="Center" />
                                     <TextBlock x:Name="HeroSubtitle" FontSize="11.5" Foreground="{StaticResource ChakaMutedBrush}" TextTrimming="CharacterEllipsis" />
                                     <TextBlock x:Name="HeroDelay" Visibility="Collapsed" FontSize="10.5" FontWeight="SemiBold" />
                                 </StackPanel>

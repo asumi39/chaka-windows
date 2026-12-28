@@ -180,6 +180,7 @@ public sealed record NodeItem(
 {
     [JsonIgnore] public string DisplayTitle => !string.IsNullOrEmpty(Title) ? Title : Name;
     [JsonIgnore] public string Flag => RegionFlag ?? "";
+    [JsonIgnore] public string? CountryCode => FlagCode.ExtractIsoCode(RegionFlag, Region, Name);
     [JsonIgnore] public bool IsEncrypted => Encrypted ?? false;
 
     [JsonIgnore]
