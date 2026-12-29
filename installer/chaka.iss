@@ -15,7 +15,7 @@
 #endif
 
 [Setup]
-AppId={{7D8E5A2C-9C64-4B73-9F6A-3E1B24C6F1A8}}
+AppId={{7D8E5A2C-9C64-4B73-9F6A-3E1B24C6F1A8}
 AppName=Chaka
 AppVersion={#MyAppVersion}
 AppVerName=Chaka {#MyAppVersion}
@@ -28,7 +28,6 @@ DefaultGroupName=Chaka
 DisableProgramGroupPage=yes
 LicenseFile=..\LICENSE
 PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=dialog
 MinVersion=10.0.19041
 #if MyArch == "arm64"
 ArchitecturesAllowed=arm64

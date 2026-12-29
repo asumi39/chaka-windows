@@ -3,7 +3,11 @@ name: Windows CI
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 env:
   CHAKA_VERSION: "0.1.0"
@@ -218,3 +222,108 @@ jobs:
           path: dist/*
           if-no-files-found: error
           retention-days: 14
+
+  release:
+    needs: [package]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download combined Windows artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: Chaka-${{ env.CHAKA_VERSION }}-windows-all
+          path: release-assets
+
+      - name: Verify checksums and publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VER: ${{ env.CHAKA_VERSION }}
+          RUN_ID: ${{ github.run_id }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          expected_tag="v${VER}"
+          if [[ "$TAG" != "$expected_tag" ]]; then
+            echo "Tag mismatch: expected ${expected_tag}, got ${TAG}" >&2
+            exit 1
+          fi
+          cd release-assets
+          if grep -q $'\r' SHA256SUMS.txt; then
+            echo "SHA256SUMS.txt must use LF line endings" >&2
+            exit 1
+          fi
+          sha256sum -c SHA256SUMS.txt
+          python3 - <<'PY'
+          import os
+          sums = {}
+          with open("SHA256SUMS.txt", "r", encoding="utf-8") as f:
+              for line in f:
+                  parts = line.strip().split()
+                  if len(parts) == 2:
+                      sums[parts[1]] = parts[0]
+          tag = os.environ["TAG"]
+          ver = os.environ["VER"]
+          sha = os.environ["SHA"][:7]
+          run_id = os.environ["RUN_ID"]
+          arm_setup = f"Chaka-{ver}-windows-arm64-setup.exe"
+          amd_setup = f"Chaka-{ver}-windows-amd64-setup.exe"
+          arm_zip = f"Chaka-{ver}-windows-arm64-portable.zip"
+          amd_zip = f"Chaka-{ver}-windows-amd64-portable.zip"
+          notes = f"""## Chaka {tag} for Windows (ARM64 & x64)
+
+          Self-contained native WinUI 3 clients for Windows 10/11 (**ARM64** and **x86-64**).
+
+          ### Downloads — Installer (Recommended)
+          Per-user Inno Setup installer (`%LocalAppData%\\Programs\\Chaka`, zero UAC required to install or update, Start Menu/Desktop shortcuts, `chaka://` protocol registration, clean uninstall, and writable install folder for in-app auto-updates).
+
+          | Architecture | Installer | SHA-256 |
+          | --- | --- | --- |
+          | **ARM64** (`win-arm64`, PE `0xAA64`) | `{arm_setup}` | `{sums[arm_setup]}` |
+          | **x86-64** (`win-x64`, PE `0x8664`) | `{amd_setup}` | `{sums[amd_setup]}` |
+
+          ### Downloads — Portable Archive
+          Extract anywhere and run `Chaka.exe` (also used by the in-app SHA-256 updater).
+
+          | Architecture | Archive | SHA-256 |
+          | --- | --- | --- |
+          | **ARM64** (`win-arm64`, PE `0xAA64`) | `{arm_zip}` | `{sums[arm_zip]}` |
+          | **x86-64** (`win-x64`, PE `0x8664`) | `{amd_zip}` | `{sums[amd_zip]}` |
+
+          ### Highlights
+          - **Per-user installer (primary distribution)**: Inno Setup 6 (`ARM64` & `x64`) with native architecture enforcement, graceful `--quit` shutdown on upgrade/uninstall, and `DisplayVersion` sync after in-app updates.
+          - **Launch at login & silent startup fix**: Both remain disabled until after a successful sign-in, and explicit user choices are preserved across restarts and subsequent sign-ins.
+          - **Native dual-architecture builds**: Matching native `Chaka.exe`, `chaka-daemon.exe` (with embedded architecture-specific `wintun.dll`), `Microsoft.ui.xaml.dll`, and `WebView2Loader.dll` — no separate .NET runtime or Wintun download required.
+          - **Decoupled TUN helper**: Privileged TUN mode runs via the `ChakaKernelHelper` Windows SCM service (on-demand UAC prompt).
+          - **Official Tailscale browser OAuth** and single-active multi-tailnet switching.
+          - **Obsidian Indigo (V2-2d) UI**, crisp vector country flags, 3-state system tray icon, `chaka://` URI scheme, single-instance handoff, WebView2 announcement popups, trilingual UI (`en` / `zh-Hans` / `zh-Hant`), and SHA-256 verified in-app auto-updater.
+
+          ### System Requirements
+          - Windows 10 (version 19041 or later) or Windows 11 — **ARM64** or **x86-64**
+          - Microsoft Edge WebView2 Runtime (pre-installed on Windows 11 and modern Windows 10)
+
+          ### Verification
+          ```powershell
+          Get-FileHash .\\{arm_setup} -Algorithm SHA256
+          Get-FileHash .\\{amd_setup} -Algorithm SHA256
+          Get-FileHash .\\{arm_zip} -Algorithm SHA256
+          Get-FileHash .\\{amd_zip} -Algorithm SHA256
+          ```
+
+          > Note: Built from commit `{sha}` (GitHub Actions Run `{run_id}`). Unsigned build — Windows SmartScreen may show a warning on first launch.
+          """
+          with open("/tmp/release-notes.md", "w", encoding="utf-8") as out:
+              out.write(notes)
+          PY
+          gh release create "$TAG" \
+            "Chaka-${VER}-windows-arm64-setup.exe" \
+            "Chaka-${VER}-windows-amd64-setup.exe" \
+            "Chaka-${VER}-windows-arm64-portable.zip" \
+            "Chaka-${VER}-windows-amd64-portable.zip" \
+            SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Chaka ${TAG} (Windows)" \
+            --notes-file /tmp/release-notes.md \
+            --latest
