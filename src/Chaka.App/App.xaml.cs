@@ -38,10 +38,11 @@ public partial class App : Application
         }
 
         var prefs = new AppPreferences();
+        var hasBoundAccount = AppPreferences.HasPersistedAccount();
         _awaitingInitialSilent = AppPreferences.ShouldStartSilently(
             cmdArgs,
-            prefs.Data.SilentLaunch,
-            AppPreferences.HasPersistedAccount());
+            prefs.IsSilentLaunchEnabled(hasBoundAccount),
+            hasBoundAccount);
 
         _store = new AppStore();
         _store.StateChanged += OnStoreStateChanged;
@@ -55,7 +56,12 @@ public partial class App : Application
             _store,
             onOpenSettings: OpenSettings,
             onOpenAddTailnet: OpenAddTailnet,
-            onAllowClose: () => _isQuitting || !_store.SilentLaunch);
+            onAllowClose: () => _isQuitting || !_store.SilentLaunch || !_store.IsBound);
+        _mainWindow.Closed += (_, _) =>
+        {
+            if (!_isQuitting)
+                QuitApplication();
+        };
 
         if (!_awaitingInitialSilent)
             _mainWindow.ShowAndFocus();

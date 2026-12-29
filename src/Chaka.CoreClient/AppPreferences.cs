@@ -9,8 +9,8 @@ namespace Chaka.CoreClient;
 public sealed class AppPreferencesData
 {
     public string Language { get; set; } = "system";
-    public bool LaunchAtLogin { get; set; } = true;
-    public bool SilentLaunch { get; set; } = true;
+    public bool? LaunchAtLogin { get; set; }
+    public bool? SilentLaunch { get; set; }
     public bool AutoInstallUpdates { get; set; } = true;
     public string? DismissedUpdateVersion { get; set; }
     public List<string> DismissedAnnouncements { get; set; } = [];
@@ -61,20 +61,48 @@ public sealed class AppPreferences
         }
     }
 
+    public bool HasExplicitLaunchAtLogin => Data.LaunchAtLogin.HasValue;
+    public bool HasExplicitSilentLaunch => Data.SilentLaunch.HasValue;
+
+    public bool IsLaunchAtLoginEnabled(bool hasBoundAccount = false) =>
+        Data.LaunchAtLogin ?? hasBoundAccount;
+
+    public bool IsSilentLaunchEnabled(bool hasBoundAccount = false) =>
+        Data.SilentLaunch ?? hasBoundAccount;
+
     /// <summary>
-    /// Start silently into the system tray when silent launch is enabled and either
-    /// invoked with --silent or a bound account already exists on disk.
+    /// Enables Launch at Login and Silent Launch after a successful sign-in only when unset.
+    /// Explicit user choices (true or false) are never overwritten.
+    /// </summary>
+    public bool EnablePostSignInDefaultsIfUnset(bool allowLaunchAtLogin = true)
+    {
+        bool changed = false;
+        if (allowLaunchAtLogin && !Data.LaunchAtLogin.HasValue)
+        {
+            Data.LaunchAtLogin = true;
+            changed = true;
+        }
+        if (!Data.SilentLaunch.HasValue)
+        {
+            Data.SilentLaunch = true;
+            changed = true;
+        }
+        if (changed)
+            Save();
+        return changed;
+    }
+
+    /// <summary>
+    /// Start silently into the system tray only when Silent Launch is enabled and a bound
+    /// account already exists on disk. Ignores --silent/--background when unbound or disabled.
     /// </summary>
     public static bool ShouldStartSilently(
         IReadOnlyList<string> arguments,
         bool silentLaunchEnabled,
         bool hasBoundAccountOnDisk)
     {
-        if (!silentLaunchEnabled) return false;
-        if (arguments.Any(a => a.Equals("--silent", StringComparison.OrdinalIgnoreCase)
-                            || a.Equals("--background", StringComparison.OrdinalIgnoreCase)))
-            return true;
-        return hasBoundAccountOnDisk;
+        _ = arguments;
+        return silentLaunchEnabled && hasBoundAccountOnDisk;
     }
 
     public AppLanguage GetLanguage() => AppLanguageExtensions.FromWire(Data.Language);

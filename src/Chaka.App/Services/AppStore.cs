@@ -30,6 +30,7 @@ public sealed class AppStore
     private string? _autoStagedVersion;
     private bool _didShutdown;
     private bool _observersStarted;
+    private bool _launchAtLoginAutoEnableFailed;
     private DateTimeOffset _lastReconcileAt = DateTimeOffset.MinValue;
     private Func<Task>? _retryAction;
 
@@ -71,11 +72,13 @@ public sealed class AppStore
         }
     }
 
-    public bool LaunchAtLogin => _prefs.Data.LaunchAtLogin;
+    private bool HasEffectiveBoundAccount => State is not null ? IsBound : AppPreferences.HasPersistedAccount();
+
+    public bool LaunchAtLogin => _prefs.IsLaunchAtLoginEnabled(HasEffectiveBoundAccount && !_launchAtLoginAutoEnableFailed);
 
     public bool SilentLaunch
     {
-        get => _prefs.Data.SilentLaunch;
+        get => _prefs.IsSilentLaunchEnabled(HasEffectiveBoundAccount);
         set
         {
             _prefs.Data.SilentLaunch = value;
@@ -219,6 +222,7 @@ public sealed class AppStore
     public void SetLaunchAtLogin(bool enabled)
     {
         LaunchAtLoginError = null;
+        _launchAtLoginAutoEnableFailed = false;
         try
         {
             WindowsPlatform.SetLaunchAtLoginOrThrow(enabled);
@@ -230,6 +234,46 @@ public sealed class AppStore
             LaunchAtLoginError = ex.Message;
         }
         RaiseChanged();
+    }
+
+    private void ReconcileStartupPreferences(bool isBound)
+    {
+        if (isBound)
+        {
+            ApplyPostSignInStartupDefaultsIfNeeded();
+        }
+        else
+        {
+            _launchAtLoginAutoEnableFailed = false;
+            WindowsPlatform.SyncLaunchAtLogin(_prefs.IsLaunchAtLoginEnabled(hasBoundAccount: false));
+        }
+    }
+
+    private void ApplyPostSignInStartupDefaultsIfNeeded()
+    {
+        bool launchAtLoginAllowed = true;
+        if (!_prefs.HasExplicitLaunchAtLogin)
+        {
+            LaunchAtLoginError = null;
+            _launchAtLoginAutoEnableFailed = false;
+            try
+            {
+                WindowsPlatform.SetLaunchAtLoginOrThrow(true);
+            }
+            catch (Exception ex)
+            {
+                LaunchAtLoginError = ex.Message;
+                _launchAtLoginAutoEnableFailed = true;
+                launchAtLoginAllowed = false;
+            }
+        }
+        else
+        {
+            _launchAtLoginAutoEnableFailed = false;
+            WindowsPlatform.SyncLaunchAtLogin(_prefs.Data.LaunchAtLogin!.Value);
+        }
+
+        _prefs.EnablePostSignInDefaultsIfUnset(allowLaunchAtLogin: launchAtLoginAllowed);
     }
 
     public void DismissError()
@@ -270,10 +314,10 @@ public sealed class AppStore
 
         try
         {
-            WindowsPlatform.SyncLaunchAtLogin(LaunchAtLogin);
             WindowsPlatform.RegisterUriSchemes();
             VersionInfo = await _daemonManager.EnsureRunningAsync(_transport);
             State = await _transport.FetchStateAsync();
+            ReconcileStartupPreferences(State.Account.Bound);
             _consecutivePollFailures = 0;
             Phase = BootstrapPhase.Ready;
             StartPolling();
@@ -399,7 +443,10 @@ public sealed class AppStore
     {
         if (State is not null && State.IsSemanticallyEqual(snap))
             return;
+        bool wasBound = IsBound;
         State = snap;
+        if (!wasBound && snap.Account.Bound)
+            ApplyPostSignInStartupDefaultsIfNeeded();
         RaiseChanged();
         NotifyAnnouncementIfPending();
     }
@@ -411,6 +458,8 @@ public sealed class AppStore
         return RunActionAsync(async () =>
         {
             State = await _transport.BindAccountAsync(trimmed);
+            if (State.Account.Bound)
+                ApplyPostSignInStartupDefaultsIfNeeded();
             NotifyAnnouncementIfPending();
         });
     }

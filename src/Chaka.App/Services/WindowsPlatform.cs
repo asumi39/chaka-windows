@@ -29,14 +29,18 @@ public static class WindowsPlatform
     {
         try
         {
+            if (!enabled)
+            {
+                using var existingKey = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true);
+                existingKey?.DeleteValue(RunValueName, throwOnMissingValue: false);
+                return;
+            }
+
             var exe = Environment.ProcessPath;
             if (string.IsNullOrEmpty(exe) || !File.Exists(exe)) return;
 
             using var key = Registry.CurrentUser.CreateSubKey(RunKeyPath, writable: true);
-            if (enabled)
-                key?.SetValue(RunValueName, $"\"{exe}\" --silent");
-            else
-                key?.DeleteValue(RunValueName, throwOnMissingValue: false);
+            key?.SetValue(RunValueName, $"\"{exe}\" --silent");
         }
         catch
         {
@@ -46,14 +50,18 @@ public static class WindowsPlatform
 
     public static void SetLaunchAtLoginOrThrow(bool enabled)
     {
+        if (!enabled)
+        {
+            using var existingKey = Registry.CurrentUser.OpenSubKey(RunKeyPath, writable: true);
+            existingKey?.DeleteValue(RunValueName, throwOnMissingValue: false);
+            return;
+        }
+
         var exe = Environment.ProcessPath
             ?? throw new InvalidOperationException("Cannot resolve Chaka executable path.");
         using var key = Registry.CurrentUser.CreateSubKey(RunKeyPath, writable: true)
             ?? throw new InvalidOperationException("Unable to open Windows Run registry key.");
-        if (enabled)
-            key.SetValue(RunValueName, $"\"{exe}\" --silent");
-        else
-            key.DeleteValue(RunValueName, throwOnMissingValue: false);
+        key.SetValue(RunValueName, $"\"{exe}\" --silent");
     }
 
     public static void RegisterUriSchemes()
