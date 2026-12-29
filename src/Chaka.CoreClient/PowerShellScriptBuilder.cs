@@ -153,15 +153,39 @@ public static class PowerShellScriptBuilder
             """;
     }
 
+    public const string InstallerUninstallKeyPath = @"HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{7D8E5A2C-9C64-4B73-9F6A-3E1B24C6F1A8}_is1";
+
     public static string BuildAppSwapScript(
         int processId,
         string stagedDir,
         string targetDir,
-        string exePath)
+        string exePath,
+        string? newVersion = null)
     {
         var stagedEsc = EscapeSingleQuoted(stagedDir);
         var targetEsc = EscapeSingleQuoted(targetDir);
         var exeEsc = EscapeSingleQuoted(exePath);
+
+        var displayVersionBlock = "";
+        var normalizedVersion = newVersion?.Trim().TrimStart('v', 'V');
+        if (!string.IsNullOrWhiteSpace(normalizedVersion))
+        {
+            var uninstallKeyEsc = EscapeSingleQuoted(InstallerUninstallKeyPath);
+            var versionEsc = EscapeSingleQuoted(normalizedVersion);
+            displayVersionBlock = $$"""
+
+                try {
+                  $uninstKey = '{{uninstallKeyEsc}}'
+                  if (Test-Path $uninstKey) {
+                    $props = Get-ItemProperty -Path $uninstKey -ErrorAction SilentlyContinue
+                    $loc = if ($props -and $props.InstallLocation) { [string]$props.InstallLocation } else { '' }
+                    if ($loc.TrimEnd('\') -ieq $target.TrimEnd('\')) {
+                      Set-ItemProperty -Path $uninstKey -Name 'DisplayVersion' -Value '{{versionEsc}}' -ErrorAction SilentlyContinue
+                    }
+                  }
+                } catch { }
+              """;
+        }
 
         return $$"""
             $ErrorActionPreference = 'Stop'
@@ -187,7 +211,7 @@ public static class PowerShellScriptBuilder
             }
 
             if ($copied) {
-              Remove-Item -Recurse -Force -ErrorAction SilentlyContinue -Path $staged
+              Remove-Item -Recurse -Force -ErrorAction SilentlyContinue -Path $staged{{displayVersionBlock}}
             }
             Start-Process -FilePath $exe
             Remove-Item -Force -ErrorAction SilentlyContinue -Path $MyInvocation.MyCommand.Path

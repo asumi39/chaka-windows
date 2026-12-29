@@ -78,7 +78,7 @@ public sealed class WindowsAppUpdater
         }
     }
 
-    public void ApplyStagedAndRelaunch(string stagedDir, Action beforeExit)
+    public void ApplyStagedAndRelaunch(string stagedDir, Action beforeExit, string? newVersion = null)
     {
         if (!AppUpdaterCore.IsDirectoryWritable(CurrentAppDir))
             throw new InvalidOperationException("Current app folder is read-only and cannot be updated in place.");
@@ -89,7 +89,7 @@ public sealed class WindowsAppUpdater
         var exe = Path.Combine(CurrentAppDir, "Chaka.exe");
         var scriptPath = Path.Combine(Path.GetTempPath(), $"chaka-swap-{Guid.NewGuid():N}.ps1");
 
-        var script = PowerShellScriptBuilder.BuildAppSwapScript(pid, stagedDir, CurrentAppDir, exe);
+        var script = PowerShellScriptBuilder.BuildAppSwapScript(pid, stagedDir, CurrentAppDir, exe, newVersion);
         PowerShellScriptBuilder.WriteScriptUtf8Bom(scriptPath, script);
         Process.Start(new ProcessStartInfo
         {

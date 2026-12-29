@@ -81,5 +81,22 @@ public sealed class PowerShellScriptBuilderTests
         Assert.Contains("if ($copied)", script);
         Assert.Contains("Start-Process -FilePath $exe", script);
         Assert.Contains("$MyInvocation.MyCommand.Path", script);
+        Assert.DoesNotContain("DisplayVersion", script);
+    }
+
+    [Fact]
+    public void BuildAppSwapScript_UpdatesDisplayVersionOnlyWhenProvidedAndMatching()
+    {
+        var script = PowerShellScriptBuilder.BuildAppSwapScript(
+            processId: 4242,
+            stagedDir: @"C:\Temp\staged",
+            targetDir: @"C:\Users\alice\AppData\Local\Programs\Chaka",
+            exePath: @"C:\Users\alice\AppData\Local\Programs\Chaka\Chaka.exe",
+            newVersion: "v0.1.1");
+
+        Assert.Contains(PowerShellScriptBuilder.InstallerUninstallKeyPath, script);
+        Assert.Contains("if ($loc.TrimEnd('\\') -ieq $target.TrimEnd('\\'))", script);
+        Assert.Contains("-Name 'DisplayVersion' -Value '0.1.1'", script);
+        Assert.DoesNotContain("-Value 'v0.1.1'", script);
     }
 }

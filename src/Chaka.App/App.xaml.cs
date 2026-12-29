@@ -36,6 +36,12 @@ public partial class App : Application
             Environment.Exit(0);
             return;
         }
+        if (cmdArgs.Any(a => a.Equals("--quit", StringComparison.OrdinalIgnoreCase)))
+        {
+            _singleInstanceMutex.Dispose();
+            Environment.Exit(0);
+            return;
+        }
 
         var prefs = new AppPreferences();
         var hasBoundAccount = AppPreferences.HasPersistedAccount();
@@ -206,6 +212,11 @@ public partial class App : Application
                     var lines = content.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
                     dispatcher?.TryEnqueue(() =>
                     {
+                        if (lines.Any(l => l.Equals("--quit", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            QuitApplication();
+                            return;
+                        }
                         foreach (var line in lines)
                         {
                             if (line.StartsWith("chaka://", StringComparison.OrdinalIgnoreCase)

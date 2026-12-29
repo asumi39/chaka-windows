@@ -18,18 +18,19 @@ Native Windows 11 client for **Chaka** (`WinUI 3`, Obsidian Indigo V2-2d design 
 - `src/Chaka.App/` — Unpackaged `net8.0-windows10.0.19041.0` WinUI 3 client with Win32 tray icon, WebView2 popup, Windows Service manager, and in-app updater.
 - `src/Chaka.Service/` — Documentation for the `ChakaKernelHelper` Windows SCM service (hosted directly by `chaka-daemon.exe --kernel-helper`).
 - `tests/Chaka.CoreClient.Tests/` — xUnit test suite covering protocol decoding, equality, latency tiers, localization parity, preferences, and SHA-256 zip staging.
-- `scripts/build-windows.ps1` — Local Windows build & zip packaging script.
-- `.github/workflows/ci.yml` — Automated `windows-latest` CI build, test, and artifact packaging.
+- `installer/chaka.iss` — Inno Setup 6 per-user installer script (primary distribution for ARM64 and x64).
+- `scripts/build-windows.ps1` — Local Windows build, installer, and portable `.zip` packaging script.
+- `.github/workflows/ci.yml` — Automated `windows-latest` CI build, test, installer compilation, and artifact packaging.
 
 ## Build Requirements (Windows)
 
-- Windows 10/11 (x64 or ARM64) SDK + .NET 8 SDK + Go 1.24 (for compiling `chaka-daemon.exe`).
+- Windows 10/11 (x64 or ARM64) SDK + .NET 8 SDK + Go 1.24 (for compiling `chaka-daemon.exe`) + Inno Setup 6 (for `-setup.exe` installers; optional with `-SkipInstaller`).
 
 ```powershell
-# Build both windows-amd64 and windows-arm64 (default)
+# Build installers (primary) and portable zips for both windows-amd64 and windows-arm64
 .\scripts\build-windows.ps1
 
-# Or build a single architecture
+# Or build a single architecture (skip installer with -SkipInstaller)
 .\scripts\build-windows.ps1 -Arch arm64
-.\scripts\build-windows.ps1 -Arch amd64
+.\scripts\build-windows.ps1 -Arch amd64 -SkipInstaller
 ```

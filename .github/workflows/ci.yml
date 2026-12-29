@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+env:
+  CHAKA_VERSION: "0.1.0"
+
 jobs:
   test:
     runs-on: windows-latest
@@ -75,10 +78,11 @@ jobs:
       - name: Publish Chaka.App (${{ matrix.rid }}, unpackaged WinUI 3)
         shell: pwsh
         run: |
+          $ver = "${{ env.CHAKA_VERSION }}"
           $proj = (Resolve-Path "chaka-windows\src\Chaka.App\Chaka.App.csproj").Path
           $out = Join-Path (Get-Location).Path "chaka-windows\build\Chaka-windows-${{ matrix.arch }}\"
           dotnet restore $proj -r ${{ matrix.rid }} -p:Platform=${{ matrix.platform }}
-          msbuild $proj /t:Publish /p:Configuration=Release /p:Platform=${{ matrix.platform }} /p:RuntimeIdentifier=${{ matrix.rid }} /p:SelfContained=true /p:PublishDir="$out" /m
+          msbuild $proj /t:Publish /p:Configuration=Release /p:Platform=${{ matrix.platform }} /p:RuntimeIdentifier=${{ matrix.rid }} /p:SelfContained=true /p:Version=$ver /p:AssemblyVersion="$ver.0" /p:FileVersion="$ver.0" /p:InformationalVersion=$ver /p:PublishDir="$out" /m
 
       - name: Verify PE machine headers (${{ matrix.arch }})
         shell: pwsh
@@ -104,23 +108,58 @@ jobs:
             Assert-PeMachine (Join-Path $out $optional)
           }
 
-      - name: Package zip and checksum (${{ matrix.arch }})
+      - name: Package portable zip and Inno Setup installer (${{ matrix.arch }})
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path chaka-windows\dist | Out-Null
-          $zipName = "Chaka-0.2.0-windows-${{ matrix.arch }}.zip"
-          $zip = "chaka-windows\dist\$zipName"
-          Compress-Archive -Path "chaka-windows\build\Chaka-windows-${{ matrix.arch }}\*" -DestinationPath $zip -CompressionLevel Optimal
-          $hash = (Get-FileHash -Algorithm SHA256 -Path $zip).Hash.ToLowerInvariant()
-          $sumsPath = (Join-Path (Get-Location).Path "chaka-windows\dist\SHA256SUMS-${{ matrix.arch }}.txt")
-          [System.IO.File]::WriteAllText($sumsPath, "$hash  $zipName`n", [System.Text.UTF8Encoding]::new($false))
-          Get-Item $zip, $sumsPath
+          $ver = "${{ env.CHAKA_VERSION }}"
+          $arch = "${{ matrix.arch }}"
+          $root = (Get-Location).Path
+          $publishDir = Join-Path $root "chaka-windows\build\Chaka-windows-$arch"
+          $distDir = Join-Path $root "chaka-windows\dist"
+          New-Item -ItemType Directory -Force -Path $distDir | Out-Null
+
+          $zipName = "Chaka-$ver-windows-$arch-portable.zip"
+          $zipPath = Join-Path $distDir $zipName
+          Compress-Archive -Path "$publishDir\*" -DestinationPath $zipPath -CompressionLevel Optimal
+
+          $isccCandidates = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
+          )
+          $iscc = $isccCandidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+          if (-not $iscc) {
+            $cmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+            if ($cmd) { $iscc = $cmd.Source }
+          }
+          if (-not $iscc) {
+            Write-Host "Installing Inno Setup 6 via Chocolatey..."
+            choco install innosetup -y --no-progress
+            $iscc = $isccCandidates | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+          }
+          if (-not $iscc) { throw "ISCC.exe not found after installation attempt." }
+          Write-Host "Using ISCC: $iscc"
+
+          $issPath = Join-Path $root "chaka-windows\installer\chaka.iss"
+          & $iscc "/DMyAppVersion=$ver" "/DMyArch=$arch" "/DMySourceDir=$publishDir" "/DMyOutputDir=$distDir" $issPath
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+
+          $setupName = "Chaka-$ver-windows-$arch-setup.exe"
+          $setupPath = Join-Path $distDir $setupName
+          if (-not (Test-Path $setupPath)) { throw "Missing expected installer: $setupPath" }
+          if (-not (Test-Path $zipPath)) { throw "Missing expected portable zip: $zipPath" }
+
+          $setupHash = (Get-FileHash -Algorithm SHA256 -Path $setupPath).Hash.ToLowerInvariant()
+          $zipHash = (Get-FileHash -Algorithm SHA256 -Path $zipPath).Hash.ToLowerInvariant()
+          $sumsPath = Join-Path $distDir "SHA256SUMS-$arch.txt"
+          [System.IO.File]::WriteAllText($sumsPath, "$setupHash  $setupName`n$zipHash  $zipName`n", [System.Text.UTF8Encoding]::new($false))
+          Get-Item $setupPath, $zipPath, $sumsPath
 
       - name: Upload ${{ matrix.arch }} artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Chaka-0.2.0-windows-${{ matrix.arch }}
+          name: Chaka-${{ env.CHAKA_VERSION }}-windows-${{ matrix.arch }}
           path: chaka-windows/dist/*
+          if-no-files-found: error
           retention-days: 14
 
   package:
@@ -130,25 +169,33 @@ jobs:
       - name: Download amd64 artifact
         uses: actions/download-artifact@v4
         with:
-          name: Chaka-0.2.0-windows-amd64
+          name: Chaka-${{ env.CHAKA_VERSION }}-windows-amd64
           path: dist
 
       - name: Download arm64 artifact
         uses: actions/download-artifact@v4
         with:
-          name: Chaka-0.2.0-windows-arm64
+          name: Chaka-${{ env.CHAKA_VERSION }}-windows-arm64
           path: dist
 
       - name: Merge and verify SHA256SUMS.txt
         shell: pwsh
         run: |
-          $lines = New-Object System.Collections.Generic.List[string]
-          foreach ($arch in @("amd64", "arm64")) {
+          $rawLines = New-Object System.Collections.Generic.List[string]
+          foreach ($arch in @("arm64", "amd64")) {
             $part = "dist\SHA256SUMS-$arch.txt"
-            $content = (Get-Content -Raw $part).Trim()
-            if (-not $content) { throw "Empty checksum file: $part" }
-            $lines.Add($content)
+            $content = Get-Content -Raw $part
+            foreach ($line in ($content -split '\r?\n')) {
+              $trimmed = $line.Trim()
+              if ($trimmed) { $rawLines.Add($trimmed) }
+            }
             Remove-Item -Force $part
+          }
+          $installerLines = $rawLines | Where-Object { $_ -match '-setup\.exe$' }
+          $portableLines = $rawLines | Where-Object { $_ -match '-portable\.zip$' }
+          $lines = @($installerLines) + @($portableLines)
+          if ($lines.Count -ne 4) {
+            throw "Expected 4 checksum entries (2 installers + 2 portable zips), got $($lines.Count)"
           }
           $sumsPath = Join-Path (Get-Location).Path "dist\SHA256SUMS.txt"
           [System.IO.File]::WriteAllText($sumsPath, ($lines -join "`n") + "`n", [System.Text.UTF8Encoding]::new($false))
@@ -167,6 +214,7 @@ jobs:
       - name: Upload combined artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Chaka-0.2.0-windows-all
+          name: Chaka-${{ env.CHAKA_VERSION }}-windows-all
           path: dist/*
+          if-no-files-found: error
           retention-days: 14

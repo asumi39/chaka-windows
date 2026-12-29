@@ -108,7 +108,7 @@ public sealed class AppStore
             var info = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
             if (!string.IsNullOrWhiteSpace(info))
                 return info.Split('+')[0];
-            return "0.2.0";
+            return "0.1.0";
         }
     }
 
@@ -762,7 +762,7 @@ public sealed class AppStore
             {
                 Shutdown();
                 RequestQuit?.Invoke();
-            });
+            }, newVersion: UpdatePhase.Version);
         }
         catch (Exception ex)
         {
