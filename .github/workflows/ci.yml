@@ -73,6 +73,13 @@ jobs:
       - name: Build chaka-daemon.exe (${{ matrix.arch }})
         shell: pwsh
         run: |
+          $ver = "${{ env.CHAKA_VERSION }}"
+          if (-not (Select-String -Path "chaka-core\engine\engine.go" -Pattern "CoreVersion\s*=\s*`"$([regex]::Escape($ver))`"" -Quiet)) {
+            throw "chaka-core CoreVersion does not match $ver"
+          }
+          if (-not (Select-String -Path "chaka-core\sub\client.go" -Pattern "ClientVersion\s*=\s*`"$([regex]::Escape($ver))`"" -Quiet)) {
+            throw "chaka-core ClientVersion does not match $ver"
+          }
           cd chaka-core
           $env:CGO_ENABLED = "0"
           $env:GOOS = "windows"
