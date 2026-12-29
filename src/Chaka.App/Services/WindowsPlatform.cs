@@ -22,8 +22,139 @@ public static class WindowsPlatform
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string RunValueName = "Chaka";
 
+    private const string InternetSettingsKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
+    private const int INTERNET_OPTION_REFRESH = 37;
+    private const int INTERNET_OPTION_SETTINGS_CHANGED = 39;
+    private const int INTERNET_OPTION_PER_CONNECTION_OPTION = 75;
+    private const uint INTERNET_PER_CONN_FLAGS = 1;
+    private const uint INTERNET_PER_CONN_PROXY_SERVER = 2;
+    private const uint INTERNET_PER_CONN_PROXY_BYPASS = 3;
+    private const ulong PROXY_TYPE_DIRECT = 0x00000001;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct INTERNET_PER_CONN_OPTION
+    {
+        public uint dwOption;
+        public ulong dwValue;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct INTERNET_PER_CONN_OPTION_LIST
+    {
+        public uint dwSize;
+        public IntPtr pszConnection;
+        public uint dwOptionCount;
+        public uint dwOptionError;
+        public IntPtr pOptions;
+    }
+
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+    [DllImport("wininet.dll", SetLastError = true)]
+    private static extern bool InternetSetOptionW(IntPtr hInternet, int dwOption, IntPtr lpBuffer, int dwBufferLength);
+
+    [DllImport("dnsapi.dll")]
+    private static extern bool DnsFlushResolverCache();
+
+    /// <summary>
+    /// Clears residual HKCU + WinINet DefaultConnectionSettings proxy entries ONLY
+    /// when ProxyServer points exclusively at Chaka's local loopback port.
+    /// </summary>
+    public static void ClearResidualChakaSystemProxy(int port = 7893)
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(InternetSettingsKeyPath, writable: true);
+            if (key is null) return;
+            var current = key.GetValue("ProxyServer") as string ?? "";
+            var want = $"127.0.0.1:{port}";
+            if (!IsMatchingProxyServer(current, want))
+                return;
+
+            ApplyWininetDirect();
+            key.SetValue("ProxyEnable", 0, RegistryValueKind.DWord);
+            key.DeleteValue("ProxyServer", throwOnMissingValue: false);
+            key.DeleteValue("ProxyOverride", throwOnMissingValue: false);
+            _ = InternetSetOptionW(IntPtr.Zero, INTERNET_OPTION_SETTINGS_CHANGED, IntPtr.Zero, 0);
+            _ = InternetSetOptionW(IntPtr.Zero, INTERNET_OPTION_REFRESH, IntPtr.Zero, 0);
+        }
+        catch
+        {
+            // Best-effort cleanup during exit.
+        }
+    }
+
+    public static void FlushSystemDnsCache()
+    {
+        try { _ = DnsFlushResolverCache(); } catch { }
+    }
+
+    private static bool IsMatchingProxyServer(string current, string want)
+    {
+        var cur = current.Trim();
+        var target = want.Trim();
+        if (string.IsNullOrEmpty(cur) || string.IsNullOrEmpty(target))
+            return false;
+        if (cur.Equals(target, StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (!cur.Contains('='))
+            return false;
+        bool matchedAny = false;
+        foreach (var part in cur.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var idx = part.IndexOf('=');
+            if (idx <= 0) return false;
+            var val = part[(idx + 1)..].Trim();
+            if (!val.Equals(target, StringComparison.OrdinalIgnoreCase))
+                return false;
+            matchedAny = true;
+        }
+        return matchedAny;
+    }
+
+    private static void ApplyWininetDirect()
+    {
+        IntPtr emptyServer = IntPtr.Zero;
+        IntPtr emptyBypass = IntPtr.Zero;
+        IntPtr optionsPtr = IntPtr.Zero;
+        IntPtr listPtr = IntPtr.Zero;
+        try
+        {
+            emptyServer = Marshal.StringToHGlobalUni("");
+            emptyBypass = Marshal.StringToHGlobalUni("");
+            var opts = new[]
+            {
+                new INTERNET_PER_CONN_OPTION { dwOption = INTERNET_PER_CONN_FLAGS, dwValue = PROXY_TYPE_DIRECT },
+                new INTERNET_PER_CONN_OPTION { dwOption = INTERNET_PER_CONN_PROXY_SERVER, dwValue = (ulong)emptyServer.ToInt64() },
+                new INTERNET_PER_CONN_OPTION { dwOption = INTERNET_PER_CONN_PROXY_BYPASS, dwValue = (ulong)emptyBypass.ToInt64() },
+            };
+            int optSize = Marshal.SizeOf<INTERNET_PER_CONN_OPTION>();
+            optionsPtr = Marshal.AllocHGlobal(optSize * opts.Length);
+            for (int i = 0; i < opts.Length; i++)
+                Marshal.StructureToPtr(opts[i], IntPtr.Add(optionsPtr, i * optSize), fDeleteOld: false);
+
+            int listSize = Marshal.SizeOf<INTERNET_PER_CONN_OPTION_LIST>();
+            var list = new INTERNET_PER_CONN_OPTION_LIST
+            {
+                dwSize = (uint)listSize,
+                pszConnection = IntPtr.Zero,
+                dwOptionCount = (uint)opts.Length,
+                dwOptionError = 0,
+                pOptions = optionsPtr,
+            };
+            listPtr = Marshal.AllocHGlobal(listSize);
+            Marshal.StructureToPtr(list, listPtr, fDeleteOld: false);
+            _ = InternetSetOptionW(IntPtr.Zero, INTERNET_OPTION_PER_CONNECTION_OPTION, listPtr, listSize);
+        }
+        finally
+        {
+            if (listPtr != IntPtr.Zero) Marshal.FreeHGlobal(listPtr);
+            if (optionsPtr != IntPtr.Zero) Marshal.FreeHGlobal(optionsPtr);
+            if (emptyBypass != IntPtr.Zero) Marshal.FreeHGlobal(emptyBypass);
+            if (emptyServer != IntPtr.Zero) Marshal.FreeHGlobal(emptyServer);
+        }
+    }
 
     public static void SyncLaunchAtLogin(bool enabled)
     {

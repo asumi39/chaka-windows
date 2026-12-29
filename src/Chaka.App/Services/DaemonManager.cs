@@ -65,7 +65,7 @@ public sealed class DaemonManager
         var psi = new ProcessStartInfo
         {
             FileName = binary,
-            Arguments = $"--socket \"{targetPipePath}\" --data-dir \"{targetData}\" --kernel-helper-socket \"{NamedPipeTransport.KernelPipePath}\"",
+            Arguments = $"--socket \"{targetPipePath}\" --data-dir \"{targetData}\" --kernel-helper-socket \"{NamedPipeTransport.KernelPipePath}\" --parent-pid {Environment.ProcessId}",
             UseShellExecute = false,
             CreateNoWindow = true,
             WindowStyle = ProcessWindowStyle.Hidden,
@@ -215,19 +215,27 @@ public sealed class DaemonManager
     /// </summary>
     public void ShutdownDaemonSync(string pipeName = NamedPipeTransport.DefaultPipeName)
     {
-        NamedPipeTransport.SendShutdownSync(pipeName, timeoutMs: 4000);
+        bool clean = NamedPipeTransport.SendShutdownSync(pipeName, timeoutMs: 12000);
         Process? proc;
         lock (_lock)
         {
             proc = _process;
             _process = null;
         }
-        if (proc is null || proc.HasExited) return;
-        if (!proc.WaitForExit(400))
+        if (proc is not null && !proc.HasExited)
         {
-            try { proc.Kill(); } catch { }
-            try { proc.WaitForExit(500); } catch { }
+            if (!proc.WaitForExit(2000))
+            {
+                try { proc.Kill(); } catch { }
+                try { proc.WaitForExit(500); } catch { }
+            }
         }
+        if (!clean)
+        {
+            _ = NamedPipeTransport.SendKernelStopSync(NamedPipeTransport.KernelPipeName, timeoutMs: 5000);
+            WindowsPlatform.FlushSystemDnsCache();
+        }
+        WindowsPlatform.ClearResidualChakaSystemProxy();
     }
 
     private static string RotateLogIfNeeded(string path)

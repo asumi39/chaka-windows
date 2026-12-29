@@ -50,6 +50,8 @@ public sealed partial class MainWindow : Window
 
     public void ShowAndFocus() => WindowsPlatform.BringWindowToFront(this, _appWindow);
 
+    public void HideWindow() => _appWindow.Hide();
+
     private void RegisterKeyboardAccelerators()
     {
         AddAccelerator(VirtualKey.Number1, () =>

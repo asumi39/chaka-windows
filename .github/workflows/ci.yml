@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 env:
-  CHAKA_VERSION: "0.1.0"
+  CHAKA_VERSION: "0.1.1"
 
 jobs:
   test:
@@ -74,11 +74,13 @@ jobs:
         shell: pwsh
         run: |
           $ver = "${{ env.CHAKA_VERSION }}"
-          if (-not (Select-String -Path "chaka-core\engine\engine.go" -Pattern "CoreVersion\s*=\s*`"$([regex]::Escape($ver))`"" -Quiet)) {
-            throw "chaka-core CoreVersion does not match $ver"
+          $majorMinor = ($ver -split '\.')[0..1] -join '.'
+          $corePattern = "$([regex]::Escape($majorMinor))\.\d+"
+          if (-not (Select-String -Path "chaka-core\engine\engine.go" -Pattern "CoreVersion\s*=\s*`"$corePattern`"" -Quiet)) {
+            throw "chaka-core CoreVersion is not compatible with $majorMinor.x"
           }
-          if (-not (Select-String -Path "chaka-core\sub\client.go" -Pattern "ClientVersion\s*=\s*`"$([regex]::Escape($ver))`"" -Quiet)) {
-            throw "chaka-core ClientVersion does not match $ver"
+          if (-not (Select-String -Path "chaka-core\sub\client.go" -Pattern "ClientVersion\s*=\s*`"$corePattern`"" -Quiet)) {
+            throw "chaka-core ClientVersion is not compatible with $majorMinor.x"
           }
           cd chaka-core
           $env:CGO_ENABLED = "0"
@@ -300,8 +302,10 @@ jobs:
           | **x86-64** (`win-x64`, PE `0x8664`) | `{amd_zip}` | `{sums[amd_zip]}` |
 
           ### Highlights
+          - **Patch release `v{ver}`** (Windows exit/teardown & residual network cleanup fixes; pairs with `chaka-core` `0.1.x` / `v0.1.1`).
+          - **Clean system proxy & WinINet reset**: Raises `core.shutdown` timeout to 12s (matching `kernel.stop`), clears `ProxyEnable`, `ProxyServer`, `ProxyOverride`, and `Connections\\DefaultConnectionSettings` via `INTERNET_OPTION_PER_CONNECTION_OPTION`, and runs a direct WinINet cleanup failsafe on exit.
+          - **Orphaned TUN / daemon protection**: Passes `--parent-pid` to `chaka-daemon.exe`, sends direct `kernel.stop` to `ChakaKernelHelper` + flushes Windows DNS cache if `core.shutdown` times out, hooks Windows `SessionEnding` / `ProcessExit`, and waits up to 10s gracefully in the installer.
           - **Per-user installer (primary distribution)**: Inno Setup 6 (`ARM64` & `x64`) with native architecture enforcement, graceful `--quit` shutdown on upgrade/uninstall, and `DisplayVersion` sync after in-app updates.
-          - **Launch at login & silent startup fix**: Both remain disabled until after a successful sign-in, and explicit user choices are preserved across restarts and subsequent sign-ins.
           - **Native dual-architecture builds**: Matching native `Chaka.exe`, `chaka-daemon.exe` (with embedded architecture-specific `wintun.dll`), `Microsoft.ui.xaml.dll`, and `WebView2Loader.dll` — no separate .NET runtime or Wintun download required.
           - **Decoupled TUN helper**: Privileged TUN mode runs via the `ChakaKernelHelper` Windows SCM service (on-demand UAC prompt).
           - **Official Tailscale browser OAuth** and single-active multi-tailnet switching.

@@ -1,5 +1,5 @@
 #ifndef MyAppVersion
-  #define MyAppVersion "0.1.0"
+  #define MyAppVersion "0.1.1"
 #endif
 
 #ifndef MyArch
@@ -96,12 +96,17 @@ begin
   if FileExists(ExePath) then
   begin
     Exec(ExePath, '--quit', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-    Sleep(800);
   end;
 
   Prefix := EscapePsSingleQuote(AddBackslash(InstallDir));
   PsCmd := '-NoProfile -NonInteractive -WindowStyle Hidden -Command "' +
     '$prefix = ''' + Prefix + '''; ' +
+    'for ($i = 0; $i -lt 25; $i++) { ' +
+      '$procs = Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | ' +
+      'Where-Object { ($_.Name -eq ''Chaka.exe'' -or $_.Name -eq ''chaka-daemon.exe'') -and $_.ExecutablePath -and $_.ExecutablePath.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase) }; ' +
+      'if (-not $procs) { break }; ' +
+      'Start-Sleep -Milliseconds 400 ' +
+    '}; ' +
     'Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | ' +
     'Where-Object { ($_.Name -eq ''Chaka.exe'' -or $_.Name -eq ''chaka-daemon.exe'') -and $_.ExecutablePath -and $_.ExecutablePath.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase) } | ' +
     'ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }' +

@@ -67,14 +67,23 @@ public sealed class NamedPipeTransport(string pipeName = NamedPipeTransport.Defa
     /// <summary>
     /// Synchronously requests core.shutdown so app exit waits for TUN, system proxy,
     /// and DNS cache cleanup even when connected to a reused daemon process.
-    /// Uses asynchronous pipe I/O with CancellationToken instead of PipeStream.ReadTimeout,
-    /// which throws InvalidOperationException on Windows named pipes.
+    /// Returns true only when the daemon replied with a non-error JSON-RPC response.
     /// </summary>
-    public static void SendShutdownSync(string pipeName = DefaultPipeName, int timeoutMs = 4000)
+    public static bool SendShutdownSync(string pipeName = DefaultPipeName, int timeoutMs = 12000) =>
+        SendRawMethodSync(pipeName, "shutdown", "core.shutdown", timeoutMs);
+
+    /// <summary>
+    /// Synchronously asks ChakaKernelHelper to stop any active TUN session as a direct
+    /// failsafe when chaka-daemon.exe timed out or was terminated unexpectedly.
+    /// </summary>
+    public static bool SendKernelStopSync(string pipeName = KernelPipeName, int timeoutMs = 5000) =>
+        SendRawMethodSync(pipeName, "cleanup", "kernel.stop", timeoutMs);
+
+    private static bool SendRawMethodSync(string pipeName, string id, string method, int timeoutMs)
     {
         var effectiveTimeout = Math.Max(100, timeoutMs);
         var normalized = NormalizePipeName(pipeName);
-        var req = new RpcRequest<EmptyParams>("shutdown", ProtocolV1.Version, "core.shutdown", null);
+        var req = new RpcRequest<EmptyParams>(id, ProtocolV1.Version, method, null);
         var payload = JsonSerializer.Serialize(req, JsonOpts) + "\n";
         var bytes = Encoding.UTF8.GetBytes(payload);
 
@@ -89,13 +98,19 @@ public sealed class NamedPipeTransport(string pipeName = NamedPipeTransport.Defa
                 await client.WriteAsync(bytes, token).ConfigureAwait(false);
                 await client.FlushAsync(token).ConfigureAwait(false);
                 using var reader = new StreamReader(client, Encoding.UTF8, leaveOpen: true);
-                _ = await reader.ReadLineAsync(token).ConfigureAwait(false);
+                var line = await reader.ReadLineAsync(token).ConfigureAwait(false);
+                if (string.IsNullOrWhiteSpace(line))
+                    return false;
+                using var doc = JsonDocument.Parse(line);
+                if (doc.RootElement.TryGetProperty("error", out var err) && err.ValueKind != JsonValueKind.Null)
+                    return false;
+                return true;
             });
-            _ = task.Wait(effectiveTimeout + 250);
+            return task.Wait(effectiveTimeout + 250) && task.Result;
         }
         catch
         {
-            // Ignore when daemon is already stopped, unreachable, or timed out.
+            return false;
         }
     }
 }

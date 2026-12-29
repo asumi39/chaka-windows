@@ -4,6 +4,7 @@ using Chaka.App.Services;
 using Chaka.App.Windows;
 using Chaka.CoreClient;
 using Microsoft.UI.Xaml;
+using Microsoft.Win32;
 
 namespace Chaka.App;
 
@@ -54,6 +55,8 @@ public partial class App : Application
         _store.StateChanged += OnStoreStateChanged;
         _store.AnnouncementReady += OnAnnouncementReady;
         _store.RequestQuit += QuitApplication;
+        SystemEvents.SessionEnding += OnSessionEnding;
+        AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
 
         _tray = new TrayIconManager(_store, ShowMainWindow, () => OpenSettings(null), QuitApplication, Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread());
         StartSingleInstancePipeListener();
@@ -169,11 +172,18 @@ public partial class App : Application
         WindowsPlatform.BringWindowToFront(_addTailnetWindow);
     }
 
+    private void OnSessionEnding(object sender, SessionEndingEventArgs e) => _store?.Shutdown();
+
+    private void OnProcessExit(object? sender, EventArgs e) => _store?.Shutdown();
+
     public void QuitApplication()
     {
         if (_isQuitting) return;
         _isQuitting = true;
+        _mainWindow?.HideWindow();
         _uiPipeCts?.Cancel();
+        SystemEvents.SessionEnding -= OnSessionEnding;
+        AppDomain.CurrentDomain.ProcessExit -= OnProcessExit;
         _store?.Shutdown();
         _tray?.Dispose();
         _singleInstanceMutex?.Dispose();
