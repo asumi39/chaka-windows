@@ -29,6 +29,7 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        WindowsPlatform.ApplyProcessAppUserModelId();
         var cmdArgs = Environment.GetCommandLineArgs().Skip(1).ToArray();
         _singleInstanceMutex = new Mutex(true, WindowsPlatform.SingleInstanceMutexName, out bool isFirst);
         if (!isFirst)

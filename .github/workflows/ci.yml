@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 env:
-  CHAKA_VERSION: "0.1.1"
+  CHAKA_VERSION: "0.1.2"
 
 jobs:
   test:
@@ -90,12 +90,14 @@ jobs:
 
       - name: Publish Chaka.App (${{ matrix.rid }}, unpackaged WinUI 3)
         shell: pwsh
+        env:
+          CHAKA_BUNDLE_ID: ${{ secrets.CHAKA_BUNDLE_ID || 'xyz.asumi.chaka' }}
         run: |
           $ver = "${{ env.CHAKA_VERSION }}"
           $proj = (Resolve-Path "chaka-windows\src\Chaka.App\Chaka.App.csproj").Path
           $out = Join-Path (Get-Location).Path "chaka-windows\build\Chaka-windows-${{ matrix.arch }}\"
           dotnet restore $proj -r ${{ matrix.rid }} -p:Platform=${{ matrix.platform }}
-          msbuild $proj /t:Publish /p:Configuration=Release /p:Platform=${{ matrix.platform }} /p:RuntimeIdentifier=${{ matrix.rid }} /p:SelfContained=true /p:Version=$ver /p:AssemblyVersion="$ver.0" /p:FileVersion="$ver.0" /p:InformationalVersion=$ver /p:PublishDir="$out" /m
+          msbuild $proj /t:Publish /p:Configuration=Release /p:Platform=${{ matrix.platform }} /p:RuntimeIdentifier=${{ matrix.rid }} /p:SelfContained=true /p:Version=$ver /p:AssemblyVersion="$ver.0" /p:FileVersion="$ver.0" /p:InformationalVersion=$ver /p:ChakaAppId="$env:CHAKA_BUNDLE_ID" /p:PublishDir="$out" /m
 
       - name: Verify PE machine headers (${{ matrix.arch }})
         shell: pwsh
@@ -123,6 +125,8 @@ jobs:
 
       - name: Package portable zip and Inno Setup installer (${{ matrix.arch }})
         shell: pwsh
+        env:
+          CHAKA_BUNDLE_ID: ${{ secrets.CHAKA_BUNDLE_ID || 'xyz.asumi.chaka' }}
         run: |
           $ver = "${{ env.CHAKA_VERSION }}"
           $arch = "${{ matrix.arch }}"
@@ -153,7 +157,7 @@ jobs:
           Write-Host "Using ISCC: $iscc"
 
           $issPath = Join-Path $root "chaka-windows\installer\chaka.iss"
-          & $iscc "/DMyAppVersion=$ver" "/DMyArch=$arch" "/DMySourceDir=$publishDir" "/DMyOutputDir=$distDir" $issPath
+          & $iscc "/DMyAppVersion=$ver" "/DMyAppUserModelId=$env:CHAKA_BUNDLE_ID" "/DMyArch=$arch" "/DMySourceDir=$publishDir" "/DMyOutputDir=$distDir" $issPath
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
 
           $setupName = "Chaka-$ver-windows-$arch-setup.exe"
@@ -302,7 +306,7 @@ jobs:
           | **x86-64** (`win-x64`, PE `0x8664`) | `{amd_zip}` | `{sums[amd_zip]}` |
 
           ### Highlights
-          - **Patch release `v{ver}`** (Windows exit/teardown & residual network cleanup fixes; pairs with `chaka-core` `0.1.x` / `v0.1.1`).
+          - **Patch release `v{ver}`** (wires build-time `CHAKA_BUNDLE_ID` into process and installer shortcut `AppUserModelID` via `AppIdentity` / `Chaka.AppId` assembly metadata while preserving the stable Inno Setup `AppId` GUID for in-place upgrades; pairs with `chaka-core` `0.1.x`).
           - **Clean system proxy & WinINet reset**: Raises `core.shutdown` timeout to 12s (matching `kernel.stop`), clears `ProxyEnable`, `ProxyServer`, `ProxyOverride`, and `Connections\\DefaultConnectionSettings` via `INTERNET_OPTION_PER_CONNECTION_OPTION`, and runs a direct WinINet cleanup failsafe on exit.
           - **Orphaned TUN / daemon protection**: Passes `--parent-pid` to `chaka-daemon.exe`, sends direct `kernel.stop` to `ChakaKernelHelper` + flushes Windows DNS cache if `core.shutdown` times out, hooks Windows `SessionEnding` / `ProcessExit`, and waits up to 10s gracefully in the installer.
           - **Per-user installer (primary distribution)**: Inno Setup 6 (`ARM64` & `x64`) with native architecture enforcement, graceful `--quit` shutdown on upgrade/uninstall, and `DisplayVersion` sync after in-app updates.

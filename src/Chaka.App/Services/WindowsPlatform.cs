@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Text;
+using Chaka.CoreClient;
 using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using Microsoft.Win32;
@@ -56,6 +57,16 @@ public static class WindowsPlatform
 
     [DllImport("dnsapi.dll")]
     private static extern bool DnsFlushResolverCache();
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
+
+    public static string ApplicationId => AppIdentity.ResolveApplicationId(typeof(WindowsPlatform).Assembly);
+
+    public static void ApplyProcessAppUserModelId()
+    {
+        try { _ = SetCurrentProcessExplicitAppUserModelID(ApplicationId); } catch { }
+    }
 
     /// <summary>
     /// Clears residual HKCU + WinINet DefaultConnectionSettings proxy entries ONLY

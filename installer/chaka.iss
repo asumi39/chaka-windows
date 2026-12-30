@@ -1,5 +1,9 @@
 #ifndef MyAppVersion
-  #define MyAppVersion "0.1.1"
+  #define MyAppVersion "0.1.2"
+#endif
+
+#ifndef MyAppUserModelId
+  #define MyAppUserModelId "xyz.asumi.chaka"
 #endif
 
 #ifndef MyArch
@@ -62,8 +66,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#MySourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Chaka"; Filename: "{app}\Chaka.exe"
-Name: "{autodesktop}\Chaka"; Filename: "{app}\Chaka.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Chaka"; Filename: "{app}\Chaka.exe"; AppUserModelID: "{#MyAppUserModelId}"
+Name: "{autodesktop}\Chaka"; Filename: "{app}\Chaka.exe"; Tasks: desktopicon; AppUserModelID: "{#MyAppUserModelId}"
 
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\chaka"; ValueType: string; ValueName: ""; ValueData: "URL:chaka Protocol"; Flags: uninsdeletekey

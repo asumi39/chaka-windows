@@ -1,5 +1,6 @@
 param(
-  [string]$Version = "0.1.1",
+  [string]$Version = "0.1.2",
+  [string]$AppId = $(if ($env:CHAKA_BUNDLE_ID) { $env:CHAKA_BUNDLE_ID } else { "xyz.asumi.chaka" }),
   [string]$Configuration = "Release",
   [ValidateSet("amd64", "arm64", "all")]
   [string]$Arch = "all",
@@ -80,7 +81,7 @@ foreach ($t in $targets) {
   if (Test-Path $publishDir) { Remove-Item -Recurse -Force $publishDir }
   dotnet restore $AppProj -r $rid -p:Platform=$platform
   if ($LASTEXITCODE -ne 0) { throw "dotnet restore failed for $rid" }
-  msbuild $AppProj /t:Publish /p:Configuration=$Configuration /p:Platform=$platform /p:RuntimeIdentifier=$rid /p:SelfContained=true /p:Version=$Version /p:AssemblyVersion="$Version.0" /p:FileVersion="$Version.0" /p:InformationalVersion=$Version /p:PublishDir="$publishDir\" /m
+  msbuild $AppProj /t:Publish /p:Configuration=$Configuration /p:Platform=$platform /p:RuntimeIdentifier=$rid /p:SelfContained=true /p:Version=$Version /p:AssemblyVersion="$Version.0" /p:FileVersion="$Version.0" /p:InformationalVersion=$Version /p:ChakaAppId=$AppId /p:PublishDir="$publishDir\" /m
   if ($LASTEXITCODE -ne 0) { throw "msbuild publish failed for $rid" }
 
   foreach ($bin in @("Chaka.exe", "chaka-daemon.exe")) {
@@ -111,7 +112,7 @@ foreach ($t in $targets) {
     $setupPath = Join-Path $DistDir $setupName
     if (Test-Path $setupPath) { Remove-Item -Force $setupPath }
     Write-Host "==> Building installer $setupName..."
-    & $iscc "/DMyAppVersion=$Version" "/DMyArch=$a" "/DMySourceDir=$publishDir" "/DMyOutputDir=$DistDir" $InstallerIss
+    & $iscc "/DMyAppVersion=$Version" "/DMyAppUserModelId=$AppId" "/DMyArch=$a" "/DMySourceDir=$publishDir" "/DMyOutputDir=$DistDir" $InstallerIss
     if ($LASTEXITCODE -ne 0) { throw "ISCC failed for $a" }
     if (-not (Test-Path $setupPath)) { throw "Expected installer missing: $setupPath" }
 

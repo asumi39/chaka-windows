@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | `asumi39/chaka-core` | Public (MIT) | Go 1.24 · `mihomo v1.19.36` · `sing-tun@v0.4.30` | **Production · `v0.1.1`** |
 | `asumi39/chaka-macos` | Public (MIT) | SwiftPM · SwiftUI · AppKit · WKWebView | **Production · `v0.1.1`** |
-| `asumi39/chaka-windows` | Public (MIT) | .NET 8 · WinUI 3 (`ARM64` + `x64`) · WebView2 · Inno Setup 6 | **Preview · `v0.1.1` (`ARM64` + `x64`)** |
+| `asumi39/chaka-windows` | Public (MIT) | .NET 8 · WinUI 3 (`ARM64` + `x64`) · WebView2 · Inno Setup 6 | **Preview · `v0.1.2` (`ARM64` + `x64`)** |
 | `asumi39/chaka-linux` | Public (MIT) | Rust · GTK4 / Libadwaita · systemd | Scaffold |
 | `asumi39/chaka-android` | Public (MIT) | Kotlin · Jetpack Compose · VpnService | **Preview · `v0.1.0`** |
 | `asumi39/chaka-ios` | Public (MIT) | SwiftUI · `NEPacketTunnelProvider` | **Preview · `v0.1.0`** |
@@ -86,7 +86,7 @@ gh run download <run_id> -R asumi39/chaka-windows -n Chaka-0.1.0-windows-all -D 
 
 ## Current Status & Next Steps
 
-- **Release status**: `v0.1.1` patch release ships both Inno Setup per-user installers (`-setup.exe`, primary) and portable archives (`-portable.zip`) for `arm64` and `amd64`, plus unified LF `SHA256SUMS.txt`. Hardens exit/teardown with 12s `core.shutdown`, direct `kernel.stop` / WinINet `INTERNET_OPTION_PER_CONNECTION_OPTION` / DNS flush failsafes, `--parent-pid` watchdog, `SessionEnding`/`ProcessExit` hooks, and 10s installer graceful wait (preserving intentional `SilentLaunch` tray-hide behavior).
+- **Release status**: `v0.1.2` patch release ships both Inno Setup per-user installers (`-setup.exe`, primary) and portable archives (`-portable.zip`) for `arm64` and `amd64`, plus unified LF `SHA256SUMS.txt`. Wires build-time `CHAKA_BUNDLE_ID` into process and shortcut `AppUserModelID` via `AppIdentity` / `Chaka.AppId` assembly metadata (preserving the stable Inno Setup `AppId` GUID for in-place upgrades), on top of `v0.1.1`'s hardened exit/teardown cleanup.
 - **Next steps**:
   - Run real-device smoke tests on Windows ARM64 (installer, upgrade, uninstall, startup, tray, `chaka://` onboarding, System Proxy, UAC `ChakaKernelHelper` TUN toggle, Tailscale OAuth, WebView2 announcement popup, clean disconnect/quit DNS restoration, in-app `.zip` auto-updater).
   - Fix any runtime issues discovered during testing and cut a follow-up patch release.
