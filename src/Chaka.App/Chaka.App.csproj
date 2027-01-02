@@ -19,10 +19,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
-    <Version>0.2.0</Version>
-    <AssemblyVersion>0.2.0.0</AssemblyVersion>
-    <FileVersion>0.2.0.0</FileVersion>
-    <InformationalVersion>0.2.0</InformationalVersion>
+    <Version>0.2.1</Version>
+    <AssemblyVersion>0.2.1.0</AssemblyVersion>
+    <FileVersion>0.2.1.0</FileVersion>
+    <InformationalVersion>0.2.1</InformationalVersion>
     <ChakaAppId Condition="'$(ChakaAppId)' == ''">xyz.asumi.chaka</ChakaAppId>
     <NoWarn>$(NoWarn);NETSDK1206;CS8305</NoWarn>
   </PropertyGroup>
@@ -47,5 +47,6 @@
     <Content Include="..\..\assets\tray\tray-proxy.ico" Link="Assets\tray-proxy.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\assets\tray\tray-proxy_tailnet.ico" Link="Assets\tray-proxy_tailnet.ico" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="chaka-daemon.exe" Condition="Exists('chaka-daemon.exe')" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="chaka-cli.exe" Condition="Exists('chaka-cli.exe')" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

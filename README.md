@@ -10,6 +10,8 @@ Native Windows 11 client for **Chaka** (`WinUI 3`, Obsidian Indigo V2-2d design 
 - **Official Tailscale Browser OAuth**: Dedicated `AddTailnetWindow` with live browser auth waiting state plus expandable Advanced options (hostname, auth key, exit node, subnet routes).
 - **Dedicated Settings Window (4 Tabs)**: General (Language, Launch at Login, Start Silently), Network (TUN helper management, Connection Check, Manage Tailnets), Updates (in-app `.zip` + SHA-256 auto-updater with background auto-download), and Account (sign out, aligned Service & Runtime Details).
 - **Native WebView2 H5 Announcements**: Optional backend-pushed H5 notice popup with zero white flash, injected `--chaka-*` tokens, `window.chaka` JS bridge (`version`, `locale`, `close()`, `openExternal(url)`), and stripped browser context menu.
+- **Headless Mode & Bundled `chaka-cli.exe`**: Ships console-subsystem `chaka-cli.exe` alongside `chaka-daemon.exe --headless` with Windows Service/scheduled-task management (`chaka-cli service install`), optional user `PATH` setup in the Inno Setup installer, and clean GUI/headless coexistence (quitting the GUI detaches without disrupting an external headless daemon).
+- **Hidden Real-Time Debug Console**: Press `Ctrl+Shift+D` or tap the version label 5 times in Settings → Updates to stream live redacted `core`, `mihomo`, `helper`, and client logs with `RuntimeStats`.
 - **Trilingual UI**: `English`, `简体中文`, and `繁體中文` with automatic system locale detection and manual switcher.
 
 ## Layout

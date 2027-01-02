@@ -151,4 +151,29 @@ public sealed class ProtocolV1Tests
         buf.Clear();
         Assert.Empty(buf.Snapshot());
     }
+
+    [Fact]
+    public void VersionInfo_DecodesHeadlessFields()
+    {
+        const string json = """
+        {
+          "coreVersion": "0.2.1",
+          "protocolVersion": "1.0",
+          "minMihomoVersion": "1.19.36",
+          "kernelMode": "hybrid",
+          "binarySha256": "abc123",
+          "pid": 9001,
+          "headless": true,
+          "mixedPort": 7893,
+          "allowLan": true,
+          "dataDir": "C:\\ProgramData\\Chaka"
+        }
+        """;
+        var info = JsonSerializer.Deserialize<VersionInfo>(json, Opts)!;
+        Assert.Equal("0.2.1", info.CoreVersion);
+        Assert.True(info.Headless);
+        Assert.Equal(7893, info.MixedPort);
+        Assert.True(info.AllowLan);
+        Assert.Equal(@"C:\ProgramData\Chaka", info.DataDir);
+    }
 }

@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 env:
-  CHAKA_VERSION: "0.2.0"
+  CHAKA_VERSION: "0.2.1"
 
 jobs:
   test:
@@ -70,7 +70,7 @@ jobs:
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
-      - name: Build chaka-daemon.exe (${{ matrix.arch }})
+      - name: Build chaka-daemon.exe and chaka-cli.exe (${{ matrix.arch }})
         shell: pwsh
         run: |
           $ver = "${{ env.CHAKA_VERSION }}"
@@ -87,6 +87,7 @@ jobs:
           $env:GOOS = "windows"
           $env:GOARCH = "${{ matrix.arch }}"
           go build -tags with_gvisor -trimpath -ldflags "-s -w -H=windowsgui" -o ..\chaka-windows\src\Chaka.App\chaka-daemon.exe ./cmd/chaka-daemon
+          go build -trimpath -ldflags "-s -w" -o ..\chaka-windows\src\Chaka.App\chaka-cli.exe ./cmd/chaka-cli
 
       - name: Publish Chaka.App (${{ matrix.rid }}, unpackaged WinUI 3)
         shell: pwsh
@@ -114,7 +115,7 @@ jobs:
               throw "PE machine mismatch for ${path}: expected 0x$($expected.ToString('X4')), got 0x$($actual.ToString('X4'))"
             }
           }
-          foreach ($required in @("Chaka.exe", "chaka-daemon.exe", "resources.pri")) {
+          foreach ($required in @("Chaka.exe", "chaka-daemon.exe", "chaka-cli.exe", "resources.pri")) {
             $full = Join-Path $out $required
             if (-not (Test-Path $full)) { throw "Missing required publish artifact: $full" }
             if ($required.EndsWith(".exe")) { Assert-PeMachine $full }
@@ -306,11 +307,12 @@ jobs:
           | **x86-64** (`win-x64`, PE `0x8664`) | `{amd_zip}` | `{sums[amd_zip]}` |
 
           ### Highlights
-          - **Feature release `v{ver}`** (pairs with `chaka-core` `0.2.x`): Adds the hidden real-time **Debug Console** (tap the version label 5 times in Settings → Updates, or press `Ctrl+Shift+D`) streaming live `core`, `mihomo`, `helper`, and client logs via `logs.tail` / `logs.clear` / `logs.setLevel`, with live `RuntimeStats`, level/source/search filters, pause/resume, copy, and clear.
+          - **Release `v{ver}` — Headless mode & `chaka-cli.exe`** (pairs with `chaka-core` `0.2.x`): Bundles console-subsystem `chaka-cli.exe` alongside `chaka-daemon.exe` (PE-verified for ARM64 & x64), adds optional user `PATH` setup in the Inno Setup installer, supports Windows Service/scheduled-task headless daemon management (`chaka-cli service install`), and lets the GUI coexist with an external headless daemon (detaching cleanly on quit).
+          - **Hidden real-time Debug Console**: Tap the version label 5 times in Settings → Updates, or press `Ctrl+Shift+D`, to stream live `core`, `mihomo`, `helper`, and client logs via `logs.tail` / `logs.clear` / `logs.setLevel`, with live `RuntimeStats`, level/source/search filters, pause/resume, copy, and clear.
           - **Clean system proxy & WinINet reset**: Raises `core.shutdown` timeout to 12s (matching `kernel.stop`), clears `ProxyEnable`, `ProxyServer`, `ProxyOverride`, and `Connections\\DefaultConnectionSettings` via `INTERNET_OPTION_PER_CONNECTION_OPTION`, and runs a direct WinINet cleanup failsafe on exit.
           - **Orphaned TUN / daemon protection**: Passes `--parent-pid` to `chaka-daemon.exe`, sends direct `kernel.stop` to `ChakaKernelHelper` + flushes Windows DNS cache if `core.shutdown` times out, hooks Windows `SessionEnding` / `ProcessExit`, and waits up to 10s gracefully in the installer.
           - **Per-user installer (primary distribution)**: Inno Setup 6 (`ARM64` & `x64`) with native architecture enforcement, graceful `--quit` shutdown on upgrade/uninstall, and `DisplayVersion` sync after in-app updates.
-          - **Native dual-architecture builds**: Matching native `Chaka.exe`, `chaka-daemon.exe` (with embedded architecture-specific `wintun.dll`), `Microsoft.ui.xaml.dll`, and `WebView2Loader.dll` — no separate .NET runtime or Wintun download required.
+          - **Native dual-architecture builds**: Matching native `Chaka.exe`, `chaka-daemon.exe` (with embedded architecture-specific `wintun.dll`), `chaka-cli.exe`, `Microsoft.ui.xaml.dll`, and `WebView2Loader.dll` — no separate .NET runtime or Wintun download required.
           - **Decoupled TUN helper**: Privileged TUN mode runs via the `ChakaKernelHelper` Windows SCM service (on-demand UAC prompt).
           - **Official Tailscale browser OAuth** and single-active multi-tailnet switching.
           - **Obsidian Indigo (V2-2d) UI**, crisp vector country flags, 3-state system tray icon, `chaka://` URI scheme, single-instance handoff, WebView2 announcement popups, trilingual UI (`en` / `zh-Hans` / `zh-Hant`), and SHA-256 verified in-app auto-updater.

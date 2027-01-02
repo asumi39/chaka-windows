@@ -1,5 +1,5 @@
 param(
-  [string]$Version = "0.2.0",
+  [string]$Version = "0.2.1",
   [string]$AppId = $(if ($env:CHAKA_BUNDLE_ID) { $env:CHAKA_BUNDLE_ID } else { "xyz.asumi.chaka" }),
   [string]$Configuration = "Release",
   [ValidateSet("amd64", "arm64", "all")]
@@ -12,6 +12,7 @@ $ErrorActionPreference = "Stop"
 $RepoDir = Resolve-Path (Join-Path $PSScriptRoot "..")
 $AppProj = Join-Path $RepoDir "src\Chaka.App\Chaka.App.csproj"
 $DaemonOut = Join-Path $RepoDir "src\Chaka.App\chaka-daemon.exe"
+$CliOut = Join-Path $RepoDir "src\Chaka.App\chaka-cli.exe"
 $InstallerIss = Join-Path $RepoDir "installer\chaka.iss"
 $DistDir = Join-Path $RepoDir "dist"
 
@@ -65,14 +66,16 @@ foreach ($t in $targets) {
   $expectedPe = [uint16]$t.PeMachine
   $publishDir = Join-Path $RepoDir "build\Chaka-windows-$a"
 
-  Write-Host "==> Building chaka-daemon.exe ($a, mihomo + with_gvisor)..."
+  Write-Host "==> Building chaka-daemon.exe & chaka-cli.exe ($a, mihomo + with_gvisor)..."
   Push-Location (Resolve-Path $CoreDir)
   try {
     $env:GOOS = "windows"
     $env:GOARCH = $a
     $env:CGO_ENABLED = "0"
     go build -tags with_gvisor -trimpath -ldflags "-s -w -H=windowsgui" -o $DaemonOut ./cmd/chaka-daemon
-    if ($LASTEXITCODE -ne 0) { throw "go build failed for windows/$a" }
+    if ($LASTEXITCODE -ne 0) { throw "go build chaka-daemon failed for windows/$a" }
+    go build -trimpath -ldflags "-s -w" -o $CliOut ./cmd/chaka-cli
+    if ($LASTEXITCODE -ne 0) { throw "go build chaka-cli failed for windows/$a" }
   } finally {
     Pop-Location
   }
@@ -84,8 +87,9 @@ foreach ($t in $targets) {
   msbuild $AppProj /t:Publish /p:Configuration=$Configuration /p:Platform=$platform /p:RuntimeIdentifier=$rid /p:SelfContained=true /p:Version=$Version /p:AssemblyVersion="$Version.0" /p:FileVersion="$Version.0" /p:InformationalVersion=$Version /p:ChakaAppId=$AppId /p:PublishDir="$publishDir\" /m
   if ($LASTEXITCODE -ne 0) { throw "msbuild publish failed for $rid" }
 
-  foreach ($bin in @("Chaka.exe", "chaka-daemon.exe")) {
+  foreach ($bin in @("Chaka.exe", "chaka-daemon.exe", "chaka-cli.exe")) {
     $binPath = Join-Path $publishDir $bin
+    if (-not (Test-Path $binPath)) { throw "Missing required binary: $binPath" }
     $actualPe = Get-PeMachine $binPath
     if ($actualPe -ne $expectedPe) {
       throw "PE machine mismatch for $bin ($a): expected 0x$($expectedPe.ToString('X4')), got 0x$($actualPe.ToString('X4'))"

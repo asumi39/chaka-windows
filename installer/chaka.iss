@@ -1,5 +1,5 @@
 #ifndef MyAppVersion
-  #define MyAppVersion "0.2.0"
+  #define MyAppVersion "0.2.1"
 #endif
 
 #ifndef MyAppUserModelId
@@ -55,12 +55,14 @@ SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
+ChangesEnvironment=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+Name: "addtopath"; Description: "Add Chaka CLI (chaka-cli) to user PATH"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
 Source: "{#MySourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -130,10 +132,115 @@ begin
   Result := True;
 end;
 
+function NormalizePathEntry(const P: String): String;
+begin
+  Result := Trim(P);
+  if Length(Result) > 0 then
+    Result := RemoveBackslashUnlessRoot(Result);
+end;
+
+procedure AddDirToUserPath(const Dir: String);
+var
+  Paths, Remain, Entry, Target, Updated: String;
+  P: Integer;
+  Found: Boolean;
+begin
+  Target := NormalizePathEntry(Dir);
+  if Target = '' then Exit;
+  if not RegQueryStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Paths) then
+    Paths := '';
+
+  Found := False;
+  Updated := '';
+  Remain := Paths;
+  while Remain <> '' do
+  begin
+    P := Pos(';', Remain);
+    if P > 0 then
+    begin
+      Entry := Copy(Remain, 1, P - 1);
+      Delete(Remain, 1, P);
+    end
+    else
+    begin
+      Entry := Remain;
+      Remain := '';
+    end;
+    if Trim(Entry) = '' then Continue;
+    if CompareText(NormalizePathEntry(Entry), Target) = 0 then
+      Found := True;
+    if Updated <> '' then
+      Updated := Updated + ';';
+    Updated := Updated + Trim(Entry);
+  end;
+
+  if not Found then
+  begin
+    if Updated <> '' then
+      Updated := Updated + ';';
+    Updated := Updated + Target;
+    RegWriteExpandStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Updated);
+  end;
+end;
+
+procedure RemoveDirFromUserPath(const Dir: String);
+var
+  Paths, Remain, Entry, Target, Updated: String;
+  P: Integer;
+  Changed: Boolean;
+begin
+  Target := NormalizePathEntry(Dir);
+  if Target = '' then Exit;
+  if not RegQueryStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Paths) then
+    Exit;
+
+  Changed := False;
+  Updated := '';
+  Remain := Paths;
+  while Remain <> '' do
+  begin
+    P := Pos(';', Remain);
+    if P > 0 then
+    begin
+      Entry := Copy(Remain, 1, P - 1);
+      Delete(Remain, 1, P);
+    end
+    else
+    begin
+      Entry := Remain;
+      Remain := '';
+    end;
+    if Trim(Entry) = '' then Continue;
+    if CompareText(NormalizePathEntry(Entry), Target) = 0 then
+    begin
+      Changed := True;
+      Continue;
+    end;
+    if Updated <> '' then
+      Updated := Updated + ';';
+    Updated := Updated + Trim(Entry);
+  end;
+
+  if Changed then
+    RegWriteExpandStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Updated);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('addtopath') then
+  begin
+    AddDirToUserPath(ExpandConstant('{app}'));
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
   begin
     RegDeleteValue(HKEY_CURRENT_USER, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Chaka');
+  end
+  else if CurUninstallStep = usPostUninstall then
+  begin
+    RemoveDirFromUserPath(ExpandConstant('{app}'));
   end;
 end;

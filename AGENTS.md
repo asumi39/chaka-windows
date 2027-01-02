@@ -8,12 +8,12 @@
 
 | Repository | Visibility | Stack | Status |
 | --- | --- | --- | --- |
-| `asumi39/chaka-core` | Public (MIT) | Go 1.24 · `mihomo v1.19.36` · `sing-tun@v0.4.30` | **Production · `v0.2.0`** |
-| `asumi39/chaka-macos` | Public (MIT) | SwiftPM · SwiftUI · AppKit · WKWebView | **Production · `v0.2.0`** |
-| `asumi39/chaka-windows` | Public (MIT) | .NET 8 · WinUI 3 (`ARM64` + `x64`) · WebView2 · Inno Setup 6 | **Preview · `v0.2.0` (`ARM64` + `x64`)** |
-| `asumi39/chaka-linux` | Public (MIT) | Rust · GTK4 / Libadwaita · systemd | Scaffold |
-| `asumi39/chaka-android` | Public (MIT) | Kotlin · Jetpack Compose · VpnService | **Preview · `v0.1.1`** |
-| `asumi39/chaka-ios` | Public (MIT) | SwiftUI · `NEPacketTunnelProvider` | **Preview · `v0.1.9`** |
+| `asumi39/chaka-core` | Public (MIT) | Go 1.24 · `mihomo v1.19.36` · `sing-tun@v0.4.30` | **Production · `v0.2.1`** |
+| `asumi39/chaka-macos` | Public (MIT) | SwiftPM · SwiftUI · AppKit · WKWebView | **Production · `v0.2.1`** |
+| `asumi39/chaka-windows` | Public (MIT) | .NET 8 · WinUI 3 (`ARM64` + `x64`) · WebView2 · Inno Setup 6 | **Preview · `v0.2.1` (`ARM64` + `x64`)** |
+| `asumi39/chaka-linux` | Public (MIT) | Rust · GTK4 / Libadwaita · systemd | **Preview · `v0.2.1`** |
+| `asumi39/chaka-android` | Public (MIT) | Kotlin · Jetpack Compose · VpnService | **Preview · `v0.2.0`** |
+| `asumi39/chaka-ios` | Public (MIT) | SwiftUI · `NEPacketTunnelProvider` | **Preview · `v0.2.0`** |
 
 ## Shared Product Principles & Non-Negotiable Invariants
 
@@ -86,7 +86,7 @@ gh run download <run_id> -R asumi39/chaka-windows -n Chaka-0.1.0-windows-all -D 
 
 ## Current Status & Next Steps
 
-- **Release status**: `v0.2.0` feature release (paired with `chaka-core v0.2.0`) — adds the hidden real-time **Debug Console** (`DebugConsoleWindow`, `ClientLogBuffer`, `logs.tail`/`logs.clear`/`logs.setLevel`, `RuntimeStats`, 5-tap version trigger in Settings → Updates or `Ctrl+Shift+D`, trilingual l10n), on top of Inno Setup per-user installers (`-setup.exe`), portable archives (`-portable.zip`), dynamic `CHAKA_BUNDLE_ID` `AppUserModelID`, and hardened exit/teardown cleanup.
+- **Release status**: `v0.2.1` release (paired with `chaka-core v0.2.1`) — bundles console-subsystem `chaka-cli.exe` alongside `chaka-daemon.exe` (PE-verified for both ARM64 and x64), adds optional user `PATH` registration in the Inno Setup installer, optional headless `VersionInfo` fields, and GUI/headless daemon coexistence (`IsAttachedToExternalHeadless` detaches on quit without disrupting an external headless service), on top of the `v0.2.0` hidden real-time Debug Console.
 - **Next steps**:
-  - Run real-device smoke tests on Windows ARM64 (installer, upgrade, uninstall, startup, tray, `chaka://` onboarding, System Proxy, UAC `ChakaKernelHelper` TUN toggle, Tailscale OAuth, WebView2 announcement popup, hidden Debug Console, clean disconnect/quit DNS restoration, in-app `.zip` auto-updater).
+  - Run real-device smoke tests on Windows ARM64 (installer + `chaka-cli` PATH task, upgrade, uninstall, startup, tray, `chaka://` onboarding, System Proxy, UAC `ChakaKernelHelper` TUN toggle, headless `ChakaDaemon` service coexistence, Tailscale OAuth, WebView2 announcement popup, hidden Debug Console, clean disconnect/quit DNS restoration, in-app `.zip` auto-updater).
   - Fix any runtime issues discovered during testing and cut a follow-up patch release.

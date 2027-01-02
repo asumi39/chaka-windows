@@ -17,6 +17,12 @@ public sealed class DaemonManager
     private const long MaxLogBytes = 2 * 1024 * 1024;
     private readonly object _lock = new();
     private Process? _process;
+    private bool _attachedExternalHeadless;
+
+    public bool IsAttachedToExternalHeadless
+    {
+        get { lock (_lock) return _attachedExternalHeadless; }
+    }
 
     public string? FindDaemonBinary()
     {
@@ -47,6 +53,13 @@ public sealed class DaemonManager
         try
         {
             var info = await probe.GetVersionAsync(ct).ConfigureAwait(false);
+            // Never kill or restart an externally managed headless service (e.g. SCM / schtasks).
+            if (info.Headless == true)
+            {
+                lock (_lock) _attachedExternalHeadless = true;
+                return info;
+            }
+            lock (_lock) _attachedExternalHeadless = false;
             if (bundledSha is null || string.Equals(info.BinarySha256, bundledSha, StringComparison.OrdinalIgnoreCase))
                 return info;
             await StopStaleUserDaemonAsync(probe, info.Pid, ct).ConfigureAwait(false);
@@ -89,7 +102,11 @@ public sealed class DaemonManager
         proc.Start();
         proc.BeginOutputReadLine();
         proc.BeginErrorReadLine();
-        lock (_lock) _process = proc;
+        lock (_lock)
+        {
+            _process = proc;
+            _attachedExternalHeadless = false;
+        }
 
         for (int i = 0; i < 40; i++)
         {
@@ -211,17 +228,24 @@ public sealed class DaemonManager
     }
 
     /// <summary>
-    /// Synchronously disconnects and shuts down chaka-daemon.exe (owned or reused) on Quit.
+    /// Synchronously disconnects and shuts down chaka-daemon.exe (owned or reused) on Quit,
+    /// or detaches cleanly when attached to an external headless service.
     /// </summary>
     public void ShutdownDaemonSync(string pipeName = NamedPipeTransport.DefaultPipeName)
     {
-        bool clean = NamedPipeTransport.SendShutdownSync(pipeName, timeoutMs: 12000);
         Process? proc;
+        bool attachedHeadless;
         lock (_lock)
         {
             proc = _process;
+            attachedHeadless = _attachedExternalHeadless;
             _process = null;
+            _attachedExternalHeadless = false;
         }
+        if (attachedHeadless && proc is null)
+            return;
+
+        bool clean = NamedPipeTransport.SendShutdownSync(pipeName, timeoutMs: 12000);
         if (proc is not null && !proc.HasExited)
         {
             if (!proc.WaitForExit(2000))

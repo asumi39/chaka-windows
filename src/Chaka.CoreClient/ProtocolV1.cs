@@ -56,7 +56,11 @@ public sealed record VersionInfo(
     [property: JsonPropertyName("minMihomoVersion")] string MinMihomoVersion,
     [property: JsonPropertyName("kernelMode")] string KernelMode,
     [property: JsonPropertyName("binarySha256")] string? BinarySha256 = null,
-    [property: JsonPropertyName("pid")] int? Pid = null
+    [property: JsonPropertyName("pid")] int? Pid = null,
+    [property: JsonPropertyName("headless")] bool? Headless = null,
+    [property: JsonPropertyName("mixedPort")] int? MixedPort = null,
+    [property: JsonPropertyName("allowLan")] bool? AllowLan = null,
+    [property: JsonPropertyName("dataDir")] string? DataDir = null
 );
 
 public sealed record HelperInfo(
