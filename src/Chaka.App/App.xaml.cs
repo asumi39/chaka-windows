@@ -18,6 +18,7 @@ public partial class App : Application
     private SettingsWindow? _settingsWindow;
     private AddTailnetWindow? _addTailnetWindow;
     private AnnouncementWindow? _announcementWindow;
+    private DebugConsoleWindow? _debugConsoleWindow;
     private bool _awaitingInitialSilent;
     private bool _isQuitting;
 
@@ -66,7 +67,8 @@ public partial class App : Application
             _store,
             onOpenSettings: OpenSettings,
             onOpenAddTailnet: OpenAddTailnet,
-            onAllowClose: () => _isQuitting || !_store.SilentLaunch || !_store.IsBound);
+            onAllowClose: () => _isQuitting || !_store.SilentLaunch || !_store.IsBound,
+            onOpenDebugConsole: OpenDebugConsole);
         _mainWindow.Closed += (_, _) =>
         {
             if (!_isQuitting)
@@ -151,7 +153,7 @@ public partial class App : Application
         if (tab.HasValue) _store.SelectedSettingsTab = tab.Value;
         if (_settingsWindow is null)
         {
-            _settingsWindow = new SettingsWindow(_store, OpenAddTailnet, ShowMainWindow);
+            _settingsWindow = new SettingsWindow(_store, OpenAddTailnet, ShowMainWindow, OpenDebugConsole);
             _settingsWindow.Closed += (_, _) => _settingsWindow = null;
         }
         else
@@ -159,6 +161,18 @@ public partial class App : Application
             _settingsWindow.RefreshUI();
         }
         WindowsPlatform.BringWindowToFront(_settingsWindow);
+    }
+
+    public void OpenDebugConsole()
+    {
+        if (_store is null) return;
+        _awaitingInitialSilent = false;
+        if (_debugConsoleWindow is null)
+        {
+            _debugConsoleWindow = new DebugConsoleWindow(_store);
+            _debugConsoleWindow.Closed += (_, _) => _debugConsoleWindow = null;
+        }
+        WindowsPlatform.BringWindowToFront(_debugConsoleWindow);
     }
 
     public void OpenAddTailnet()
@@ -188,6 +202,7 @@ public partial class App : Application
         _store?.Shutdown();
         _tray?.Dispose();
         _singleInstanceMutex?.Dispose();
+        SafeClose(_debugConsoleWindow);
         SafeClose(_announcementWindow);
         SafeClose(_addTailnetWindow);
         SafeClose(_settingsWindow);

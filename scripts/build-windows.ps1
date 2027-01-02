@@ -1,5 +1,5 @@
 param(
-  [string]$Version = "0.1.2",
+  [string]$Version = "0.2.0",
   [string]$AppId = $(if ($env:CHAKA_BUNDLE_ID) { $env:CHAKA_BUNDLE_ID } else { "xyz.asumi.chaka" }),
   [string]$Configuration = "Release",
   [ValidateSet("amd64", "arm64", "all")]

@@ -179,7 +179,7 @@
                                 </Grid.ColumnDefinitions>
                                 <controls:ChakanaEmblem Grid.Column="0" Width="24" Height="24" />
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                    <TextBlock x:Name="UpdVersionText" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" />
+                                    <TextBlock x:Name="UpdVersionText" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" Tapped="UpdVersionText_Tapped" />
                                     <Border x:Name="UpdPill" CornerRadius="10" Padding="7,1">
                                         <TextBlock x:Name="UpdPillText" FontSize="10.5" FontWeight="SemiBold" />
                                     </Border>

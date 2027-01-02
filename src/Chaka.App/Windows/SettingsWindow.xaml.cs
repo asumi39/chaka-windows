@@ -11,19 +11,37 @@ public sealed partial class SettingsWindow : Window
     private readonly AppStore _store;
     private readonly Action _onOpenAddTailnet;
     private readonly Action _onOpenSignIn;
+    private readonly Action? _onOpenDebugConsole;
+    private readonly List<DateTimeOffset> _versionTapTimes = [];
     private bool _suppressToggles;
     private bool _isDialogOpen;
     private bool _isClosed;
 
-    public SettingsWindow(AppStore store, Action onOpenAddTailnet, Action onOpenSignIn)
+    public SettingsWindow(AppStore store, Action onOpenAddTailnet, Action onOpenSignIn, Action? onOpenDebugConsole = null)
     {
         _store = store;
         _onOpenAddTailnet = onOpenAddTailnet;
         _onOpenSignIn = onOpenSignIn;
+        _onOpenDebugConsole = onOpenDebugConsole;
 
         InitializeComponent();
         WindowsPlatform.ConfigureObsidianWindow(this, 480, 500, canResize: true, canMaximize: false);
         SetTitleBar(TitleBarGrid);
+
+        if (_onOpenDebugConsole is not null && Content is UIElement root)
+        {
+            var debugAccel = new Microsoft.UI.Xaml.Input.KeyboardAccelerator
+            {
+                Key = global::Windows.System.VirtualKey.D,
+                Modifiers = global::Windows.System.VirtualKeyModifiers.Control | global::Windows.System.VirtualKeyModifiers.Shift,
+            };
+            debugAccel.Invoked += (_, e) =>
+            {
+                e.Handled = true;
+                _onOpenDebugConsole();
+            };
+            root.KeyboardAccelerators.Add(debugAccel);
+        }
 
         _store.StateChanged += RefreshUI;
         Closed += (_, _) =>
@@ -485,5 +503,18 @@ public sealed partial class SettingsWindow : Window
         await Task.Delay(1800);
         if (!_isClosed)
             CopyInfoBtn.Content = _store.L10n.Text(L10nKey.CopyInfo);
+    }
+
+    private void UpdVersionText_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
+    {
+        if (_onOpenDebugConsole is null) return;
+        var now = DateTimeOffset.UtcNow;
+        _versionTapTimes.RemoveAll(t => (now - t).TotalSeconds > 3);
+        _versionTapTimes.Add(now);
+        if (_versionTapTimes.Count >= 5)
+        {
+            _versionTapTimes.Clear();
+            _onOpenDebugConsole();
+        }
     }
 }

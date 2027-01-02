@@ -15,18 +15,21 @@ public sealed partial class MainWindow : Window
     private readonly Action<SettingsTabId?> _onOpenSettings;
     private readonly Action _onOpenAddTailnet;
     private readonly Func<bool> _onAllowClose;
+    private readonly Action? _onOpenDebugConsole;
     private readonly AppWindow _appWindow;
 
     public MainWindow(
         AppStore store,
         Action<SettingsTabId?> onOpenSettings,
         Action onOpenAddTailnet,
-        Func<bool> onAllowClose)
+        Func<bool> onAllowClose,
+        Action? onOpenDebugConsole = null)
     {
         _store = store;
         _onOpenSettings = onOpenSettings;
         _onOpenAddTailnet = onOpenAddTailnet;
         _onAllowClose = onAllowClose;
+        _onOpenDebugConsole = onOpenDebugConsole;
 
         InitializeComponent();
         _appWindow = WindowsPlatform.ConfigureObsidianWindow(this, 396, 640, canResize: true, canMaximize: false);
@@ -67,6 +70,20 @@ public sealed partial class MainWindow : Window
             if (_store.IsBound && !_store.IsBusy) _ = _store.RefreshAccountAsync();
         });
         AddAccelerator((VirtualKey)188, () => _onOpenSettings(null)); // Ctrl+,
+        if (_onOpenDebugConsole is not null)
+        {
+            var debugAccel = new KeyboardAccelerator
+            {
+                Key = VirtualKey.D,
+                Modifiers = VirtualKeyModifiers.Control | VirtualKeyModifiers.Shift,
+            };
+            debugAccel.Invoked += (_, e) =>
+            {
+                e.Handled = true;
+                _onOpenDebugConsole();
+            };
+            RootGrid.KeyboardAccelerators.Add(debugAccel);
+        }
     }
 
     private void AddAccelerator(VirtualKey key, Action handler)

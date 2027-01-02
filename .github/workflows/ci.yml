@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 env:
-  CHAKA_VERSION: "0.1.2"
+  CHAKA_VERSION: "0.2.0"
 
 jobs:
   test:
@@ -306,7 +306,7 @@ jobs:
           | **x86-64** (`win-x64`, PE `0x8664`) | `{amd_zip}` | `{sums[amd_zip]}` |
 
           ### Highlights
-          - **Patch release `v{ver}`** (wires build-time `CHAKA_BUNDLE_ID` into process and installer shortcut `AppUserModelID` via `AppIdentity` / `Chaka.AppId` assembly metadata while preserving the stable Inno Setup `AppId` GUID for in-place upgrades; pairs with `chaka-core` `0.1.x`).
+          - **Feature release `v{ver}`** (pairs with `chaka-core` `0.2.x`): Adds the hidden real-time **Debug Console** (tap the version label 5 times in Settings → Updates, or press `Ctrl+Shift+D`) streaming live `core`, `mihomo`, `helper`, and client logs via `logs.tail` / `logs.clear` / `logs.setLevel`, with live `RuntimeStats`, level/source/search filters, pause/resume, copy, and clear.
           - **Clean system proxy & WinINet reset**: Raises `core.shutdown` timeout to 12s (matching `kernel.stop`), clears `ProxyEnable`, `ProxyServer`, `ProxyOverride`, and `Connections\\DefaultConnectionSettings` via `INTERNET_OPTION_PER_CONNECTION_OPTION`, and runs a direct WinINet cleanup failsafe on exit.
           - **Orphaned TUN / daemon protection**: Passes `--parent-pid` to `chaka-daemon.exe`, sends direct `kernel.stop` to `ChakaKernelHelper` + flushes Windows DNS cache if `core.shutdown` times out, hooks Windows `SessionEnding` / `ProcessExit`, and waits up to 10s gracefully in the installer.
           - **Per-user installer (primary distribution)**: Inno Setup 6 (`ARM64` & `x64`) with native architecture enforcement, graceful `--quit` shutdown on upgrade/uninstall, and `DisplayVersion` sync after in-app updates.

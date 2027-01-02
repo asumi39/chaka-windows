@@ -54,6 +54,7 @@ public sealed class AppStore
     public DiagResult? LastDiag { get; private set; }
     public AppUpdatePhase UpdatePhase { get; private set; } = AppUpdatePhase.Idle;
     public AnnouncementInfo? ActiveAnnouncement { get; private set; }
+    public ClientLogBuffer ClientLogs { get; } = new();
     public SettingsTabId SelectedSettingsTab { get; set; } = SettingsTabId.General;
     public bool HasRetryAction => _retryAction is not null;
 
@@ -108,7 +109,7 @@ public sealed class AppStore
             var info = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
             if (!string.IsNullOrWhiteSpace(info))
                 return info.Split('+')[0];
-            return "0.1.2";
+            return "0.2.0";
         }
     }
 
@@ -320,6 +321,7 @@ public sealed class AppStore
             ReconcileStartupPreferences(State.Account.Bound);
             _consecutivePollFailures = 0;
             Phase = BootstrapPhase.Ready;
+            ClientLogs.Append("info", $"Ready (core {VersionInfo?.CoreVersion ?? "unknown"}, mode {VersionInfo?.KernelMode ?? "unknown"})");
             StartPolling();
             StartSystemObservers();
             NotifyAnnouncementIfPending();
@@ -329,6 +331,7 @@ public sealed class AppStore
         }
         catch (Exception ex)
         {
+            ClientLogs.Append("error", $"Bootstrap failed: {ex.Message}");
             ErrorMessage = ex.Message;
             BootstrapError = ex.Message;
             if (State is null)
@@ -796,6 +799,7 @@ public sealed class AppStore
         }
         catch (Exception ex)
         {
+            ClientLogs.Append("error", ex.Message);
             ErrorMessage = ex.Message;
             _retryAction = retry;
             return false;
@@ -804,6 +808,46 @@ public sealed class AppStore
         {
             IsBusy = false;
             RaiseChanged();
+        }
+    }
+
+    public async Task<LogsResult?> TailLogsAsync(ulong afterSeq, int limit = 200)
+    {
+        try
+        {
+            return await _transport.TailLogsAsync(afterSeq: afterSeq, limit: limit);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public async Task ClearAllLogsAsync()
+    {
+        ClientLogs.Clear();
+        try
+        {
+            await _transport.ClearLogsAsync();
+        }
+        catch (Exception ex)
+        {
+            ClientLogs.Append("warn", $"Clear core logs failed: {ex.Message}");
+        }
+    }
+
+    public async Task<string?> SetCoreLogLevelAsync(string level)
+    {
+        try
+        {
+            var res = await _transport.SetLogLevelAsync(level);
+            ClientLogs.Append("info", $"Core log level set to {res.LogLevel}");
+            return res.LogLevel;
+        }
+        catch (Exception ex)
+        {
+            ClientLogs.Append("error", $"Set core log level failed: {ex.Message}");
+            return null;
         }
     }
 

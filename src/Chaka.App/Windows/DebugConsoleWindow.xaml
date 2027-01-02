@@ -1,0 +1,65 @@
+<Window
+    x:Class="Chaka.App.Windows.DebugConsoleWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="Debug Console">
+    <Grid Background="{StaticResource ChakaCanvasBrush}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="38" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid x:Name="TitleBarGrid" Grid.Row="0" Padding="16,0,142,0" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="HeaderTitle" Grid.Column="0" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource ChakaPorcelainBrush}" VerticalAlignment="Center" />
+            <Border x:Name="StatusPill" Grid.Column="1" CornerRadius="10" Padding="8,2" VerticalAlignment="Center" Background="{StaticResource ChakaSurfaceBrush}" BorderBrush="{StaticResource ChakaHairlineBrush}" BorderThickness="1">
+                <TextBlock x:Name="StatusPillText" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource ChakaPositiveBrush}" />
+            </Border>
+            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button x:Name="PauseBtn" Style="{StaticResource ChakaSecondaryButton}" Click="PauseBtn_Click" />
+                <Button x:Name="CopyBtn" Style="{StaticResource ChakaSecondaryButton}" Click="CopyBtn_Click" />
+                <Button x:Name="ClearBtn" Style="{StaticResource ChakaSecondaryButton}" Click="ClearBtn_Click" />
+            </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="1" Margin="16,4,16,8" Style="{StaticResource ChakaCardBorder}">
+            <TextBlock x:Name="StatsText" FontSize="11" FontFamily="Consolas" Foreground="{StaticResource ChakaPorcelainBrush}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+        </Border>
+
+        <Grid Grid.Row="2" Margin="16,0,16,8" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="116" />
+                <ColumnDefinition Width="132" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="96" />
+            </Grid.ColumnDefinitions>
+            <ComboBox x:Name="LevelCombo" Grid.Column="0" HorizontalAlignment="Stretch" SelectionChanged="Filter_Changed" />
+            <ComboBox x:Name="SourceCombo" Grid.Column="1" HorizontalAlignment="Stretch" SelectionChanged="Filter_Changed" />
+            <TextBox x:Name="SearchBox" Grid.Column="2" TextChanged="SearchBox_TextChanged" />
+            <TextBlock x:Name="CoreLevelLabel" Grid.Column="3" FontSize="11" Foreground="{StaticResource ChakaMutedBrush}" VerticalAlignment="Center" />
+            <ComboBox x:Name="CoreLevelCombo" Grid.Column="4" HorizontalAlignment="Stretch" SelectionChanged="CoreLevelCombo_SelectionChanged" />
+        </Grid>
+
+        <Border Grid.Row="3" Margin="16,0,16,16" CornerRadius="10" Background="#0A0F1A" BorderBrush="{StaticResource ChakaHairlineBrush}" BorderThickness="1">
+            <TextBox x:Name="LogTextBox"
+                     IsReadOnly="True"
+                     AcceptsReturn="True"
+                     TextWrapping="NoWrap"
+                     FontFamily="Consolas"
+                     FontSize="11.5"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Foreground="{StaticResource ChakaPorcelainBrush}"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto" />
+        </Border>
+    </Grid>
+</Window>

@@ -534,3 +534,51 @@ public static class ByteFormat
         return idx == 0 ? $"{(int)scaled} B" : $"{scaled:F1} {Units[idx]}";
     }
 }
+
+public sealed record LogEntry(
+    [property: JsonPropertyName("seq")] ulong Seq,
+    [property: JsonPropertyName("time")] string Time,
+    [property: JsonPropertyName("level")] string Level,
+    [property: JsonPropertyName("source")] string Source,
+    [property: JsonPropertyName("message")] string Message
+);
+
+public sealed record LogsTailParams(
+    [property: JsonPropertyName("afterSeq")] ulong? AfterSeq = null,
+    [property: JsonPropertyName("limit")] int? Limit = null,
+    [property: JsonPropertyName("level")] string? Level = null,
+    [property: JsonPropertyName("source")] string? Source = null
+);
+
+public sealed record LogsSetLevelParams(
+    [property: JsonPropertyName("level")] string Level
+);
+
+public sealed record LogLevelResult(
+    [property: JsonPropertyName("logLevel")] string LogLevel
+);
+
+public sealed record RuntimeStats(
+    [property: JsonPropertyName("coreVersion")] string CoreVersion,
+    [property: JsonPropertyName("goos")] string Goos,
+    [property: JsonPropertyName("goarch")] string Goarch,
+    [property: JsonPropertyName("pid")] int Pid,
+    [property: JsonPropertyName("uptimeSeconds")] long UptimeSeconds,
+    [property: JsonPropertyName("heapAllocBytes")] long HeapAllocBytes,
+    [property: JsonPropertyName("heapSysBytes")] long HeapSysBytes,
+    [property: JsonPropertyName("numGC")] long NumGC,
+    [property: JsonPropertyName("goroutines")] long Goroutines,
+    [property: JsonPropertyName("gomaxprocs")] long Gomaxprocs,
+    [property: JsonPropertyName("uploadBytes")] long UploadBytes,
+    [property: JsonPropertyName("downloadBytes")] long DownloadBytes,
+    [property: JsonPropertyName("connections")] long Connections,
+    [property: JsonPropertyName("mobileMode")] bool MobileMode
+);
+
+public sealed record LogsResult(
+    [property: JsonPropertyName("entries")] IReadOnlyList<LogEntry>? Entries,
+    [property: JsonPropertyName("nextSeq")] ulong NextSeq,
+    [property: JsonPropertyName("dropped")] ulong? Dropped = null,
+    [property: JsonPropertyName("logLevel")] string LogLevel = "info",
+    [property: JsonPropertyName("stats")] RuntimeStats? Stats = null
+);

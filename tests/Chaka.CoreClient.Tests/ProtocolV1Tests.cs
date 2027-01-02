@@ -89,4 +89,66 @@ public sealed class ProtocolV1Tests
         var expired = new AnnouncementInfo("old", "Old", "https://example.com/old", ExpiresAt: "2020-01-01");
         Assert.True(expired.IsExpired(new DateTimeOffset(2026, 12, 28, 0, 0, 0, TimeSpan.Zero)));
     }
+
+    [Fact]
+    public void LogsResult_DecodesRuntimeStatsAndEntries()
+    {
+        const string json = """
+        {
+          "entries": [
+            { "seq": 1, "time": "2027-01-02T01:02:03.456Z", "level": "info", "source": "core", "message": "started" },
+            { "seq": 2, "time": "2027-01-02T01:02:04.000Z", "level": "warn", "source": "mihomo", "message": "retry" }
+          ],
+          "nextSeq": 2,
+          "dropped": 0,
+          "logLevel": "info",
+          "stats": {
+            "coreVersion": "0.2.0",
+            "goos": "windows",
+            "goarch": "arm64",
+            "pid": 4321,
+            "uptimeSeconds": 120,
+            "heapAllocBytes": 1048576,
+            "heapSysBytes": 2097152,
+            "numGC": 7,
+            "goroutines": 24,
+            "gomaxprocs": 8,
+            "uploadBytes": 4096,
+            "downloadBytes": 8192,
+            "connections": 3,
+            "mobileMode": false
+          }
+        }
+        """;
+
+        var res = JsonSerializer.Deserialize<LogsResult>(json, Opts)!;
+        Assert.Equal(2UL, res.NextSeq);
+        Assert.Equal("info", res.LogLevel);
+        Assert.Equal(2, res.Entries!.Count);
+        Assert.Equal("mihomo", res.Entries[1].Source);
+        Assert.NotNull(res.Stats);
+        Assert.Equal("0.2.0", res.Stats!.CoreVersion);
+        Assert.Equal(4321, res.Stats.Pid);
+        Assert.Equal(3L, res.Stats.Connections);
+    }
+
+    [Fact]
+    public void ClientLogBuffer_WrapsAndClears()
+    {
+        var buf = new ClientLogBuffer(capacity: 3);
+        buf.Append("info", "one");
+        buf.Append("warning", "two");
+        buf.Append("err", "three");
+        buf.Append("debug", "four");
+        buf.Append("info", "   ");
+
+        var snap = buf.Snapshot();
+        Assert.Equal(3, snap.Count);
+        Assert.Equal(["two", "three", "four"], snap.Select(e => e.Message).ToArray());
+        Assert.Equal(["warn", "error", "debug"], snap.Select(e => e.Level).ToArray());
+        Assert.All(snap, e => Assert.Equal("client", e.Source));
+
+        buf.Clear();
+        Assert.Empty(buf.Snapshot());
+    }
 }

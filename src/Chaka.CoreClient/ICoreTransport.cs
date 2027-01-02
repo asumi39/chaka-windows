@@ -81,4 +81,13 @@ public static class CoreTransportExtensions
 
     public static Task<UpdateInfo> SetUpdateConfigAsync(this ICoreTransport t, SetUpdateConfigParams p, CancellationToken ct = default) =>
         t.CallAsync<SetUpdateConfigParams, UpdateInfo>("update.setConfig", p, ct);
+
+    public static Task<LogsResult> TailLogsAsync(this ICoreTransport t, ulong afterSeq = 0, int limit = 200, string? level = null, string? source = null, CancellationToken ct = default) =>
+        t.CallAsync<LogsTailParams, LogsResult>("logs.tail", new LogsTailParams(afterSeq, limit, level, source), ct);
+
+    public static Task<OkResult> ClearLogsAsync(this ICoreTransport t, CancellationToken ct = default) =>
+        t.CallAsync<EmptyParams, OkResult>("logs.clear", null, ct);
+
+    public static Task<LogLevelResult> SetLogLevelAsync(this ICoreTransport t, string level, CancellationToken ct = default) =>
+        t.CallAsync<LogsSetLevelParams, LogLevelResult>("logs.setLevel", new LogsSetLevelParams(level), ct);
 }
